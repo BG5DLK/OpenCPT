@@ -1,3 +1,165 @@
+Third-round QA Open CPT | 2026-12-06 Asia/Shanghai
+Baseline commit 28094f749b9701e0e02bc5c51742bd22034a3e67
+Baseline HTML SHA-256 e28489f7a776c7ef09c93c45743ea19ef06cbd42ac98b8f4b41ee9003198a0ba
+Candidate HTML and index SHA-256 6e3f6ebc52ca5df52b716daa8a1cb3a95e82488a7aea5f29bb9aed28e17f5b34
+Node 24.22.3 / Python 3.12.14 / Chromium 156.0.8078.79 / Firefox 144.0.2
+NumPy 2.3.5 / SciPy 1.17.0
+Baseline re-runs and actual final output follow.
+
+[Baseline timestamp and pointer reproduction]
+CPT epoch {"time":1000,"reason":"handler_time_fallback","label":"accepted"}
+CPT exact {"time":1000,"reason":"handler_time_fallback","label":"accepted"}
+CPT future {"time":1020,"reason":null,"label":"accepted"}
+CPT right {"time":990,"reason":null,"label":"accepted"}
+
+[Baseline preview and abort reproduction]
+Playback [digit, running phase]: [["1",false],["2",true]]
+Abort events after duplicate finish: 2
+
+[Baseline AX constant response fixture: one AX miss + one BX correct rejection]
+ax_d_prime_context = 0, caution
+
+[Baseline unit]
+PASS CPT completion and class conservation, repeat rows excluded, early accuracy retained
+PASS CPT log-linear extreme values, asymmetric β and null empty class
+PASS Type 7, sample SD, MAD, Wilson and finite missing moments
+PASS Time windows, preceding ISI and RMSSD preserve block and ordinal gaps
+PASS CPT ISI re-scores only conditional metrics using the shared half-open response window
+PASS CPT AX PBI zero denominator, d′context, and four AV cells
+PASS CPT seeded designs
+PASS Active time segments exclude breaks; planned halves kept after exclusion; windows are half open
+PASS CPT early sensitivity ignores repeats and exclusive deadline, and allows a later eligible input
+PASS CPT AV per-cell planned and eligible denominators and same-condition RMSSD
+PASS CSV escapes formula prefixes and preserves numbers and CRLF
+PASS Frozen HTML: CSV header and protocol behavior match supplied baseline
+12 assertion groups passed
+
+[Baseline chromium]
+PASS Chromium default settings CPT_revised.html
+PASS Chromium CPT practice → blocks → report → CSV → print → restart 1200px
+PASS Chromium CPT timestamp-based response ownership, IP exclusions and single-run startup
+PASS Chromium CPT mapped overlap, exact touching, invalidated completed records and unmapped audio
+PASS Chromium CPT full default: 10 practice, 360 formal, 6 blocks, 180 s break
+PASS Chromium AV full default: 32 practice, 500 formal, 5 blocks, 180 s break
+PASS Chromium CPT practice → blocks → report → CSV → print → restart 360px
+PASS Chromium CPT negative/early/repeated input, blur, pause and early termination
+PASS Chromium CPT injected visibility, recovery and fullscreen exit events
+9 browser checks passed
+
+[Baseline firefox]
+PASS Firefox default settings CPT_revised.html
+PASS Firefox CPT practice → blocks → report → CSV → print → restart 360px
+PASS Firefox CPT timestamp-based response ownership, IP exclusions and single-run startup
+PASS Firefox CPT mapped overlap, exact touching, invalidated completed records and unmapped audio
+PASS Firefox CPT full default: 10 practice, 360 formal, 6 blocks, 180 s break
+PASS Firefox AV full default: 32 practice, 500 formal, 5 blocks, 180 s break
+6 browser checks passed
+
+[Baseline reference]
+PASS CPT_Chromium.csv: formal usable=20, raw trials=24, metrics=189, input events=30
+PASS CPT_Chromium_mobile.csv: formal usable=20, raw trials=24, metrics=189, input events=30
+PASS CPT_Firefox_mobile.csv: formal usable=20, raw trials=24, metrics=189, input events=30
+90 independent numeric comparisons passed (abs/rel 1e-07)
+
+[Candidate unit]
+PASS CPT completion and class conservation, repeat rows excluded, early accuracy retained
+PASS CPT log-linear extreme values, asymmetric β and null empty class
+PASS Type 7, sample SD, MAD, Wilson and finite missing moments
+PASS Time windows, preceding ISI and RMSSD preserve block and ordinal gaps
+PASS CPT ISI re-scores only conditional metrics using the shared half-open response window
+PASS CPT AX PBI zero denominator, d′context, and four AV cells
+PASS CPT seeded designs
+PASS Active time segments exclude breaks; planned halves kept after exclusion; windows are half open
+PASS CPT early sensitivity ignores repeats and exclusive deadline, and allows a later eligible input
+PASS CPT AV per-cell planned and eligible denominators and same-condition RMSSD
+PASS CSV escapes formula prefixes and preserves numbers and CRLF
+PASS AX context SDT reports constant responding as uninterpretable
+PASS Frozen HTML: CSV header and protocol behavior match supplied baseline
+13 assertion groups passed
+
+[Candidate property]
+PASS input timing and pointer cases 10000 (seed 20261206)
+PASS frozen stimulus draws 1200 (seed 20261206)
+PASS scoring trajectory cases 10000 (seed 20261206)
+PASS full-size scoring sessions 100 (seed 20261206)
+PASS real runner out-of-order boundary fixtures 1000 (seed 20261206)
+
+[Candidate chromium]
+PASS Chromium default settings CPT_revised.html
+PASS Chromium CPT practice → blocks → report → CSV → print → restart 1200px
+PASS Chromium CPT timestamp-based response ownership, IP exclusions and single-run startup
+PASS Chromium CPT mapped overlap, exact touching, invalidated completed records and unmapped audio
+PASS Chromium CPT cancels sound preview before startup and finalizes duplicate abort once
+PASS Chromium CPT full default: 10 practice, 360 formal, 6 blocks, 180 s break
+PASS Chromium AV full default: 32 practice, 500 formal, 5 blocks, 180 s break
+PASS Chromium AX full default: 10 practice, 360 formal, 6 blocks, 180 s break
+PASS Chromium IP full default: 10 practice, 360 formal, 6 blocks, 180 s break
+PASS Chromium CPT practice → blocks → report → CSV → print → restart 360px
+PASS Chromium CPT negative/early/repeated input, blur, pause and early termination
+PASS Chromium CPT injected visibility, recovery and fullscreen exit events
+12 browser checks passed
+
+[Candidate firefox]
+PASS Firefox default settings CPT_revised.html
+PASS Firefox CPT practice → blocks → report → CSV → print → restart 360px
+PASS Firefox CPT timestamp-based response ownership, IP exclusions and single-run startup
+PASS Firefox CPT mapped overlap, exact touching, invalidated completed records and unmapped audio
+PASS Firefox CPT cancels sound preview before startup and finalizes duplicate abort once
+PASS Firefox CPT full default: 10 practice, 360 formal, 6 blocks, 180 s break
+PASS Firefox AV full default: 32 practice, 500 formal, 5 blocks, 180 s break
+PASS Firefox AX full default: 10 practice, 360 formal, 6 blocks, 180 s break
+PASS Firefox IP full default: 10 practice, 360 formal, 6 blocks, 180 s break
+9 browser checks passed
+
+[Candidate reference]
+PASS CPT_Chromium.csv: formal usable=20, raw trials=24, metrics=189, input events=30
+PASS CPT_Chromium_mobile.csv: formal usable=20, raw trials=24, metrics=189, input events=30
+PASS CPT_Firefox_mobile.csv: formal usable=20, raw trials=24, metrics=189, input events=30
+PASS AV_default_Chromium.csv: formal usable=500, raw trials=532, metrics=1528, input events=326
+PASS AV_default_Firefox.csv: formal usable=500, raw trials=532, metrics=1528, input events=326
+PASS AX_default_Chromium.csv: formal usable=360, raw trials=740, metrics=1762, input events=234
+PASS AX_default_Firefox.csv: formal usable=360, raw trials=740, metrics=1762, input events=234
+PASS CPT_Chromium.csv: formal usable=20, raw trials=24, metrics=252, input events=30
+PASS CPT_Chromium_mobile.csv: formal usable=20, raw trials=24, metrics=252, input events=30
+PASS CPT_Firefox_mobile.csv: formal usable=20, raw trials=24, metrics=252, input events=30
+PASS CPT_default_Chromium.csv: formal usable=360, raw trials=370, metrics=1530, input events=370
+PASS CPT_default_Firefox.csv: formal usable=360, raw trials=370, metrics=1530, input events=370
+PASS IP_default_Chromium.csv: formal usable=360, raw trials=370, metrics=1626, input events=100
+PASS IP_default_Firefox.csv: formal usable=360, raw trials=370, metrics=1626, input events=100
+5298 independent numeric comparisons passed (abs/rel 1e-07)
+
+[Candidate fault]
+PASS injected frame 16 ms {"state":"presented","paused":false,"reason":null,"completed":0,"interrupted":0}
+PASS injected frame 50 ms {"state":"presented","paused":false,"reason":null,"completed":0,"interrupted":0}
+PASS injected frame 100 ms {"state":"interrupted","paused":true,"reason":"timing_drift","completed":0,"interrupted":1}
+PASS injected frame 250 ms {"state":"interrupted","paused":true,"reason":"timing_drift","completed":0,"interrupted":1}
+PASS injected frame 500 ms {"state":"interrupted","paused":true,"reason":"timing_drift","completed":0,"interrupted":1}
+PASS injected frame 1000 ms {"state":"completed","paused":true,"reason":"timing_drift","completed":1,"interrupted":1}
+PASS real-time four-record browser run with 68.0 ms active block, 1 Long Tasks record(s), [["completed",null],["completed",null],["completed",null],["completed",null]]
+
+[Candidate models]
+PASS constant and empty samples rejected
+scipy/stats/_distn_infrastructure.py:2037: RuntimeWarning: invalid value encountered in log
+  lambda x, *args: np.log(self._cdf(x, *args)),
+62001 matched-small: converged=60/60 boundary=3/60 bias=[-0.001, -0.081, -0.032] rmse=[0.05, 0.378, 0.202] simulation_quantile_absolute_errors_ms=[9.5, 27.2] gate=FAIL
+62001 matched-default: converged=60/60 boundary=0/60 bias=[0.007, 0.012, -0.015] rmse=[0.036, 0.103, 0.09] simulation_quantile_absolute_errors_ms=[5.7, 12.1] gate=PASS
+62001 short-window: converged=60/60 boundary=0/60 bias=[0.014, 0.02, 0.021] rmse=[0.059, 0.253, 0.282] simulation_quantile_absolute_errors_ms=[19.1, 84.1] gate=PASS
+62001 latency-linked-omission: converged=60/60 boundary=0/60 bias=[-0.053, -0.176, -0.213] rmse=[0.058, 0.194, 0.225] simulation_quantile_absolute_errors_ms=[36.8, 79.5] gate=STRESS_ONLY
+62001 mixed-strategy: converged=60/60 boundary=0/60 bias=[0.079, 0.344, 0.266] rmse=[0.103, 0.458, 0.315] simulation_quantile_absolute_errors_ms=[43.6, 93.7] gate=STRESS_ONLY
+62002 matched-small: converged=60/60 boundary=2/60 bias=[0.004, -0.052, 0.001] rmse=[0.066, 0.404, 0.232] simulation_quantile_absolute_errors_ms=[11.1, 27.5] gate=FAIL
+62002 matched-default: converged=60/60 boundary=0/60 bias=[-0.001, 0.0, -0.002] rmse=[0.034, 0.12, 0.097] simulation_quantile_absolute_errors_ms=[6.1, 14.4] gate=PASS
+62002 short-window: converged=60/60 boundary=0/60 bias=[0.007, -0.013, 0.018] rmse=[0.068, 0.257, 0.32] simulation_quantile_absolute_errors_ms=[21.4, 91.3] gate=PASS
+62002 latency-linked-omission: converged=60/60 boundary=0/60 bias=[-0.06, -0.181, -0.196] rmse=[0.066, 0.203, 0.218] simulation_quantile_absolute_errors_ms=[37.5, 76.8] gate=STRESS_ONLY
+62002 mixed-strategy: converged=60/60 boundary=0/60 bias=[0.105, 0.44, 0.214] rmse=[0.123, 0.526, 0.271] simulation_quantile_absolute_errors_ms=[47.4, 89.7] gate=STRESS_ONLY
+
+[Embedded digital waveform]
+one: 22050 Hz, 20823 samples, 944.354 ms, first 10 ms window with RMS >= -40 dBFS at 0.000 ms, peak -3.425 dBFS, RMS -22.434 dBFS
+two: 22050 Hz, 19337 samples, 876.961 ms, first 10 ms window with RMS >= -40 dBFS at 59.864 ms, peak -6.877 dBFS, RMS -23.657 dBFS
+
+[Print]
+2 pages, A4.
+
+[Prior verification record]
 Open CPT independent migration regression | 2026-12-06 (Asia/Shanghai)
 Node v24.22.3 | Python 3.12.14 | Chromium 156.0.8078.79 | Firefox 144.0.2
 

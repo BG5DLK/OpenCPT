@@ -58,6 +58,10 @@ async function pageFor(browser,file,viewport={width:1200,height:800},fullProtoco
     await page.clock.pauseAt(new Date(Date.now()+4000));
   }
   await page.goto(url);
+  if (!fullProtocol) await page.evaluate(() => {
+    // Browser automation input timestamps need the same origin as the installed virtual clock.
+    Object.defineProperty(Event.prototype,'timeStamp',{configurable:true,get(){return performance.now();}});
+  });
   return {page,context,finish:async()=>{assert.deepEqual(errors,[]); assert.deepEqual(network,[]);await context.close();}};
 }
 async function download(page,id,name) {
@@ -96,9 +100,9 @@ async function runCpt(browser,which,mobile=false) {
   for(let j=0;j<20;j++) {
     await page.clock.runFor(210);
     if(j%4!==0) {
-      if(j%5===0) await page.locator('#runStage').dispatchEvent('pointerdown',{pointerType:'touch'});
+      if(j%5===0) await page.locator('#runStage').dispatchEvent('pointerdown',{pointerType:'touch',isPrimary:true,button:0});
       else await page.keyboard.press('Space');
-      await page.locator('#runStage').dispatchEvent('pointerdown',{pointerType:'mouse'});
+      await page.locator('#runStage').dispatchEvent('pointerdown',{pointerType:'mouse',isPrimary:true,button:0});
     }
     await page.clock.runFor(140);
     if(j===9) await page.locator('#btnOvContinue').click();
@@ -171,8 +175,8 @@ async function edges(browser){
 async function acquisitionRegressions(browser,which) {
   const c=await pageFor(browser,cpt);
   const results=await c.page.evaluate(async()=>{
-    const t=1000;
-    Object.defineProperty(performance,'now',{value:()=>t});
+    const t=1000; let handled=t;
+    Object.defineProperty(performance,'now',{value:()=>handled});
     runner=new Runner({...readCfg(),paradigm:'iva-av',trials:2},{subject:'REVIEW',date:'audit'});
     runner.phase='test'; runner.segment=1;
     const prev={kind:'probe',isGo:true,phase:'test',id:'previous',state:'presented',onset:t-300,
@@ -182,6 +186,7 @@ async function acquisitionRegressions(browser,which) {
     playIvaAudio=()=>({estimatedOnsetPerfMs:t+40,audioDurationMs:877,mapping:'synthetic'});
     runner.doShow({off:0,ev:next},t);
     const record=(value)=>runner.recordResponse({timeStamp:value,type:'keydown',code:'Space'},'space');
+    handled=t+100;
     const gap=record(t+10), reordered=record(t-5), duplicate=record(t+20), boundary=record(t+40);
     const allocation={gap,reordered,duplicate,boundary,previous:prev.outcome,previousRT:prev.rt,current:next.outcome,
       log:runner.acquisition.inputs.map(e=>[e.trial_id,e.event_class])};
@@ -246,7 +251,9 @@ async function roundTwoBoundaries(browser,which) {
       if (priorClosed) { run.finalize(a,1400); run.openWin=null; }
       now=start;
       run.doShow({ev:b,off:planned},now);
-      const input=run.recordResponse({timeStamp:now+150,type:'keydown',code:'Space'},'space');
+      const inputTime=now+150;
+      now=inputTime;
+      const input=run.recordResponse({timeStamp:inputTime,type:'keydown',code:'Space'},'space');
       b.offset=now+200; run.finalize(b,now+600);
       return {input,eligible:computeMetrics(run.cfg,run.events,false).n,
         trials:[a,b].map(x=>[x.state,x.technicalReason??null,x.outcome]),
@@ -311,6 +318,7 @@ async function fullDefault(browser,which,task) {
   const {page,finish}=await pageFor(browser,cpt,undefined,true);
   await page.locator('#licenseClose').click();
   if (task==='AV') await page.locator('#fPreset').selectOption('visual-auditory-500');
+  if (task==='AX'||task==='IP') await page.locator('#fParadigm').selectOption('cpt-'+task.toLowerCase());
   await page.evaluate(()=>{
     decodeIvaAudio=async()=>true;
     playIvaAudio=d=>({
@@ -332,8 +340,8 @@ async function fullDefault(browser,which,task) {
   await page.locator('#btnStartPractice').click();
   const config=await page.evaluate(()=>({formal:runner.cfg.trials,practice:runner.cfg.practiceTrials,
     blocks:Math.ceil(runner.cfg.trials/runner.cfg.blockSize)}));
-  assert.equal(config.formal,{CPT:360,AV:500}[task]);
-  assert.equal(config.practice,{CPT:10,AV:32}[task]);
+  assert.equal(config.formal,{CPT:360,AV:500,AX:360,IP:360}[task]);
+  assert.equal(config.practice,{CPT:10,AV:32,AX:10,IP:10}[task]);
   let breaks=0;
   for (let j=0;j<140;j++) {
     const state=await page.evaluate(()=>({report:document.getElementById('view-report').classList.contains('active'),
@@ -360,13 +368,42 @@ async function fullDefault(browser,which,task) {
       omittedBreak:second.event_time_perf_ms-first.event_end_perf_ms,
       inputs:session.inputs.length};
   });
-  assert.equal(records.formal,config.formal); assert.equal(records.counted,config.formal);
-  assert.equal(records.practice,config.practice); assert.equal(records.status,'completed');
+  const multiplier=task==='AX'?2:1;
+  assert.equal(records.formal,config.formal*multiplier); assert.equal(records.counted,records.formal);
+  assert.equal(records.practice,config.practice*multiplier); assert.equal(records.status,'completed');
   assert.equal(records.active,config.blocks); assert.ok(records.omittedBreak>=180000); assert.ok(records.inputs>0);
   await download(page,'#btnCsv',task+'_default_'+which+'.csv');
   await finish(); pass(which+' '+task+' full default: '+config.practice+' practice, '+config.formal+' formal, '+config.blocks+' blocks, 180 s break');
 }
 
+async function thirdRound(browser,which) {
+  const {page,finish}=await pageFor(browser,cpt);
+  const playback=await page.evaluate(async()=>{
+    const played=[], cancelled=[];
+    window.qaPreview=played;
+    decodeIvaAudio=async()=>true;
+    playIvaAudio=d=>{played.push(d);return {cancel:()=>cancelled.push(d)};};
+    Runner.prototype.start=function(phase){this.phase=phase; showView('run');};
+    document.getElementById('fParadigm').value='iva-av';
+    showView('instruct');
+    document.getElementById('btnIvaAudioTest').click();
+    await Promise.resolve(); await Promise.resolve();
+    document.getElementById('btnSkipPractice').click();
+    await Promise.resolve(); await Promise.resolve();
+    return {played,cancelled};
+  });
+  await page.clock.runFor(1700);
+  assert.deepEqual(playback,{played:['1'],cancelled:['1']});
+  assert.deepEqual(await page.evaluate(()=>window.qaPreview),['1']);
+  const result=await page.evaluate(()=>{
+    runner.finish(true); runner.finish(true);
+    return {interruptions:runner.acquisition.events.filter(e=>e.event_type==='interruption').length,
+      state:runner.sessionSummary.quality.technicalStatus};
+  });
+  assert.deepEqual(result,{interruptions:1,state:'invalid'});
+  await finish();
+  pass(which+' CPT cancels sound preview before startup and finalizes duplicate abort once');
+}
 (async()=>{
   for (const which of process.argv.slice(2).length?process.argv.slice(2):['Chromium','Firefox']) {
     const browser=which==='Chromium'?await chromium.launch({executablePath:process.env.CHROMIUM_PATH||undefined,args:['--no-sandbox']}):await firefox.launch();
@@ -375,7 +412,8 @@ async function fullDefault(browser,which,task) {
       await runCpt(browser,which,which==='Firefox');
       await acquisitionRegressions(browser,which);
       await roundTwoBoundaries(browser,which);
-      for (const task of ['CPT','AV']) await fullDefault(browser,which,task);
+      await thirdRound(browser,which);
+      for (const task of ['CPT','AV','AX','IP']) await fullDefault(browser,which,task);
       if(which==='Chromium') { await runCpt(browser,which,true); await edges(browser); }
     } finally {await browser.close();}
   }

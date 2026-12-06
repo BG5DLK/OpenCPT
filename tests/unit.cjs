@@ -194,6 +194,14 @@ check('CSV escapes formula prefixes and preserves numbers and CRLF',()=>{
   assert.equal(esc('a\r\n"b"'),'"a\r\n""b"""'); assert.equal(esc(Infinity),'');
 });
 
+check('AX context SDT reports constant responding as uninterpretable',()=>{
+  const ax={...cCfg,paradigm:'cpt-ax'};
+  const rows=[ev('miss',true,null,{pairType:'AX'}),ev('cr',false,null,{pairType:'BX'})];
+  const record=metric(cpt.computeMetrics(ax,rows,false),'ax_d_prime_context');
+  assert.equal(record.status,'invalid');
+  assert.equal(record.reason,'constant_response_pattern');
+  assert.ok(Number.isFinite(record.estimate));
+});
 if (process.argv[2]) check('Frozen HTML: CSV header and protocol behavior match supplied baseline',()=>{
   const baseline=load(process.argv[2],'');
   const shape="Object.assign(module.exports,{csvShape:Csv.build(CPT_LEGACY_HEADER,{protocol:'test-v1'},[{record_type:'trial'}])});";

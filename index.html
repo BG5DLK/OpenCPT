@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Open CPT 持续操作任务实验程序；支持 CPT-X、CPT-AX、CPT-IP、视听数字 视觉-听觉任务、完整逐试次数据与浏览器计时质量审计。">
-<title>Open CPT v2.6.8-dev · Continuous Performance Task</title>
+<title>Open CPT v2.6.12-data · Continuous Performance Task</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232B4FC4'/%3E%3Cpath d='M9 34h10l6-15 10 28 8-20 5 7h7' fill='none' stroke='white' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <style>
 /* ========== 基础 ========== */
@@ -587,6 +587,36 @@ html,body{min-height:100%;height:auto;overflow-x:hidden}
 #view-report .page{padding-bottom:max(48px,env(safe-area-inset-bottom))}
 #partialNotice{display:block}
 #partialNotice[hidden]{display:none}
+/* Shared research report presentation */
+.research-heading{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.research-heading h2{margin:0;font-size:24px}
+.research-heading select{width:auto;padding:5px 8px}
+.research-meta,.research-status{overflow-wrap:anywhere;margin:.65rem 0;color:#485363}
+.research-status{border-inline-start:3px solid #7b8fba;padding-inline-start:.75rem}
+.research-core{margin-block:1rem}
+.research-table{border-collapse:collapse;width:100%;font-size:.88rem}
+.research-table th,.research-table td{padding:.45rem .5rem;border-bottom:1px solid #dbe1eb;text-align:start;overflow-wrap:anywhere}
+.research-table th[scope=row]{font-weight:600}
+.research-trend-label{margin-top:1rem;font-size:1rem}
+.research-trend{width:100%;height:230px;display:block}
+.research-advanced,.research-audit{border-top:1px solid #dbe1eb;padding:.65rem 0;margin-top:.5rem}
+.research-tables details{margin:.45rem 0;padding-inline-start:.6rem}
+.research-report summary,.research-audit summary{cursor:pointer;font-weight:600}
+.research-notice{color:#485363;margin-top:1rem}
+@page{size:A4;margin:13mm}
+@media print{
+  .research-heading select{display:none}
+  .research-trend{height:56mm;break-inside:avoid}
+  .research-table thead{display:table-header-group}
+  .research-table tr{break-inside:avoid}
+  .research-table td,.research-table th{font-size:9pt}
+  details:not([open])> :not(summary){display:none!important}
+  details[open].research-audit,details[open].research-advanced{break-inside:auto}
+  .research-report h3,.research-report summary{break-after:avoid}
+  .research-audit .panel,.research-audit .report-protocol,.research-audit .report-trials{break-before:auto!important;break-inside:auto!important}
+  .open-report-credit{break-before:auto!important}
+}
+
 </style>
 </head>
 <body>
@@ -602,7 +632,7 @@ html,body{min-height:100%;height:auto;overflow-x:hidden}
 <div>
 <h1>Open CPT <span class="muted" style="font-weight:400">/</span> 持续操作任务</h1>
 <div class="sub">Browser-Based Continuous Performance Task · 浏览器持续操作任务</div>
-<div class="sub">Research tool · 研究工具 · <b>v2.6.8-dev</b> · <a href="https://doi.org/10.5281/zenodo.23092731" rel="noopener" style="color:var(--accent);font-weight:650" target="_blank">Project DOI</a></div>
+<div class="sub">Research tool · 研究工具 · <b>v2.6.12-data</b> · <a href="https://doi.org/10.5281/zenodo.23092731" rel="noopener" style="color:var(--accent);font-weight:650" target="_blank">Project DOI</a></div>
 </div></div></div></header>
   <div class="page">
 
@@ -669,7 +699,7 @@ html,body{min-height:100%;height:auto;overflow-x:hidden}
         <label id="fIsiMaxWrap">ISI 上限 (ms) / ISI max <input step="any" id="fIsiMax" type="number" min="200" max="8000" value="4000"></label>
       </div>
       <div class="grid cols-2" id="ivaParamWrap" hidden>
-        <label>听觉刺激时长 (ms) / Auditory stimulus duration <input step="any" id="fAudioDur" type="number" min="100" max="2000" value="500"></label>
+        <label>听觉调度槽位 (ms) / Auditory scheduling slot <input step="any" id="fAudioDur" type="number" min="100" max="2000" value="500"></label>
         <label>试次起始间隔 (ms) / Onset-to-onset interval <input step="any" id="fSoa" type="number" min="300" max="8000" value="1540"></label>
       </div>
       <div class="grid cols-3">
@@ -759,9 +789,7 @@ html,body{min-height:100%;height:auto;overflow-x:hidden}
   <div class="page">
     <header class="report-head">
       <div>
-        <h1>Open CPT — Results Report</h1>
-        <p class="report-subtitle">Continuous Performance Task · Research report · Generated from the current results view</p>
-        <p id="repMeta"></p>
+        <h1>Open CPT</h1>
       </div>
       <div class="actions">
         <button class="btn" id="btnCsv" type="button">CSV</button>
@@ -769,9 +797,16 @@ html,body{min-height:100%;height:auto;overflow-x:hidden}
       </div>
     </header>
 
-    <div class="banner warn" id="partialNotice" hidden style="margin-bottom:14px"></div>
-    <div class="cards" id="repCards"></div>
-
+<section class="research-report">
+  <div class="research-heading"><h2>结果报告</h2><select aria-label="报告语言"><option value="zh">中文</option><option value="en">English</option></select></div>
+  <p class="research-meta"></p>
+  <p class="research-status" role="status"></p>
+  <table class="research-core research-table" aria-label="Core metrics"><tbody></tbody></table>
+  <h3 class="research-trend-label"></h3>
+  <canvas class="research-trend" role="img"></canvas>
+  <details class="research-advanced"><summary>分布、时间与条件分析</summary><div class="research-tables"></div></details>
+</section>
+<details class="research-audit "><summary>技术与协议审计</summary>
     <div class="panel" id="timingPanel" hidden>
       <div class="tq-head">
         <h2 style="margin:0">Timing Quality / 计时质量</h2>
@@ -800,6 +835,8 @@ html,body{min-height:100%;height:auto;overflow-x:hidden}
       <div class="report-kv" id="reportConfig"></div>
     </section>
 
+</details>
+<details class="research-audit research-trials"><summary>逐试次记录</summary>
     <section class="panel report-trials" id="reportTrials">
       <h2>Trial Data / 逐试次数据</h2>
       <div class="tbl-wrap report-table-wrap">
@@ -814,9 +851,11 @@ html,body{min-height:100%;height:auto;overflow-x:hidden}
       <p class="report-footnote" id="reportTrialNote"></p>
     </section>
 
+</details>
+<p class="research-notice">仅供科研使用，未完成临床验证，不用于独立诊断。</p>
     <section class="open-report-credit" aria-label="Open-source report information">
       <h3>Open-source report / 开源报告</h3>
-      <p><b>Open CPT</b> · Jiang, X. (2026). <i>Open CPT</i> (v2.6.8-dev). Zenodo.</p>
+      <p><b>Open CPT</b> · Jiang, X. (2026). <i>Open CPT</i>. Zenodo.</p>
       <p>Project DOI: <a href="https://doi.org/10.5281/zenodo.23092731">https://doi.org/10.5281/zenodo.23092731</a></p>
       <p>License: <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · Attribution required; indicate modifications.</p>
       <p>Open-source software report · Source, configuration, and timing/data-quality records are documented with this project.</p>
@@ -846,6 +885,639 @@ html,body{min-height:100%;height:auto;overflow-x:hidden}
 <script>
 
 'use strict';
+/* Pure descriptive statistics and metric records. All rates are proportions. */
+const Stats = (() => {
+  const version = '2026.12.6';
+  const F = Number.isFinite;
+  const avg = xs => xs.length ? xs.reduce((a,b) => a+b,0)/xs.length : null;
+  const rate = (k,n) => n > 0 ? k/n : null;
+  const q = (ordered,p) => {
+    if (!ordered.length) return null;
+    const pos = p * (ordered.length-1), i = Math.floor(pos);
+    return ordered[i] + (ordered[Math.ceil(pos)]-ordered[i])*(pos-i);
+  };
+  function wilson(k,n) {
+    if (!n) return [null,null];
+    const p=k/n, z=1.959963984540054, f=1+z*z/n;
+    const c=(p+z*z/(2*n))/f, h=z*Math.sqrt((p*(1-p)+z*z/(4*n))/n)/f;
+    return [Math.max(0,c-h),Math.min(1,c+h)];
+  }
+  function dist(xs) {
+    const ordered = xs.filter(F).sort((a,b)=>a-b);
+    const n=ordered.length, mean=avg(ordered), med=q(ordered,.5);
+    const moments = [2,3,4].map(power=>avg(ordered.map(x=>(x-mean)**power)));
+    const [m2,m3,m4] = moments;
+    const sd = n>1 ? Math.sqrt(m2*n/(n-1)) : null;
+    const quantiles = Object.fromEntries([10,25,50,75,90,95].map(p=>['p'+p,q(ordered,p/100)]));
+    return {
+      n, mean, median:med, sd, cv:F(sd)&&mean>0?sd/mean:null, ...quantiles,
+      iqr:n?quantiles.p75-quantiles.p25:null,
+      mad:q(ordered.map(x=>Math.abs(x-med)).sort((a,b)=>a-b),.5),
+      skewness:n>2&&m2>0 ? Math.sqrt(n*(n-1))/(n-2)*m3/(m2**1.5) : null,
+      excess_kurtosis:n>3&&m2>0 ? (n-1)/((n-2)*(n-3))*((n+1)*(m4/(m2*m2)-3)+6) : null,
+      p90_minus_p50:n?quantiles.p90-med:null
+    };
+  }
+  function metric(id, estimate, unit, n, options={}) {
+    const [lo,hi]=options.ci || [null,null], value=F(estimate)?estimate:null;
+    return {
+      metric_id:id, estimate:value, unit, n, denominator:options.denominator ?? null,
+      ci_low:lo, ci_high:hi, ci_method:lo===null ? null : 'wilson_95_descriptive',
+      status:options.status || (value===null ? 'not_applicable' : 'valid'),
+      reason:options.reason || (value===null ? 'insufficient_observations' : null),
+      algorithm_version:version, analysis_set_id:options.set || 'completed_valid',
+      condition_type:options.type || 'overall', condition_value:String(options.condition ?? ''),
+      window_start_s:options.start ?? null, window_end_s:options.end ?? null
+    };
+  }
+  function scope(record, context) {
+    return {...record, condition_type:context.type, condition_value:String(context.condition),
+      window_start_s:context.start ?? null, window_end_s:context.end ?? null};
+  }
+  function proportion(id,k,n,options={}) {
+    return metric(id,rate(k,n),'proportion',n,{...options,denominator:n,ci:options.ci===false?null:wilson(k,n)});
+  }
+  function distributions(xs, set='correct_rt') {
+    const d=dist(xs);
+    return Object.entries(d).filter(([k])=>k!=='n').map(([k,v])=>
+      metric('rt_'+k,v,['cv','skewness','excess_kurtosis'].includes(k)?'ratio':'ms',d.n,{set}));
+  }
+  function slope(points) {
+    if (points.length<2) return null;
+    const mx=avg(points.map(p=>p[0])), my=avg(points.map(p=>p[1]));
+    const xx=points.reduce((s,[x])=>s+(x-mx)**2,0);
+    return xx>0 ? points.reduce((s,[x,y])=>s+(x-mx)*(y-my),0)/xx : null;
+  }
+  function groups(rows,key) {
+    const result=new Map();
+    for (const row of rows) {
+      const k=key(row);
+      if (k==null) continue;
+      if (!result.has(k)) result.set(k,[]);
+      result.get(k).push(row);
+    }
+    return result;
+  }
+  function adjacent(a,b) {
+    return a && b && a.block===b.block && a.segment===b.segment && b.ordinal===a.ordinal+1;
+  }
+  function temporal(rows, getRt, summarize, {position, plannedCount, comparable=()=>true}) {
+    const out=[], seconds=x=>F(x.activeOnsetMs)?x.activeOnsetMs/1000:null;
+    const sorted=rows.filter(x=>F(seconds(x))).sort((a,b)=>seconds(a)-seconds(b));
+    const hits=sorted.filter(x=>F(getRt(x)));
+    const times=hits.map(x=>[seconds(x)/60,getRt(x)]);
+    out.push(metric('rt_time_slope',slope(times),'ms/min',times.length,{set:'correct_rt',status:times.length>=2?'caution':undefined,reason:times.length>=2?'descriptive_time_trend':undefined}));
+    const diffs=[];
+    for (let i=1;i<rows.length;i++) {
+      const a=rows[i-1], b=rows[i], x=getRt(a), y=getRt(b);
+      if (F(x) && F(y) && adjacent(a,b) && comparable(a,b)) diffs.push((y-x)**2);
+    }
+    out.push(metric('rt_rmssd',diffs.length?Math.sqrt(avg(diffs)):null,'ms',diffs.length,{set:'adjacent_correct_rt'}));
+    const push=(type,condition,xs,bounds)=> {
+      const observed=xs.map(seconds).filter(F);
+      const range=bounds || (observed.length?{start:Math.min(...observed),end:Math.max(...observed)}:{});
+      out.push(...summarize(xs).map(m=>scope(m,{type,condition,...range})));
+      if (bounds) out.push(metric('window_coverage_s',observed.length?Math.max(...observed)-Math.min(...observed):null,
+        's',observed.length,{type,condition,...range,set:'eligible_observed_onsets'}));
+    };
+    if (F(plannedCount) && plannedCount>0) {
+      const positioned=rows.filter(x=>Number.isInteger(position(x)) && position(x)>=0 && position(x)<plannedCount);
+      const mid=Math.ceil(plannedCount/2);
+      push('half','first',positioned.filter(x=>position(x)<mid));
+      push('half','second',positioned.filter(x=>position(x)>=mid));
+    }
+    for (const [block,xs] of groups(rows,x=>x.block)) push('block',block,xs);
+    for (const [bin,xs] of groups(sorted,x=>Math.floor(seconds(x)/60)))
+      push('fixed_60s',bin*60,xs,{start:bin*60,end:bin*60+60});
+    const bins=groups(sorted,x=>Math.floor(seconds(x)/30)*30);
+    const starts=new Set();
+    for (const bin of bins.keys()) { if (bin>=30) starts.add(bin-30); starts.add(bin); }
+    for (const start of [...starts].sort((a,b)=>a-b))
+      push('rolling_60s_step_30s',start,[...(bins.get(start)||[]),...(bins.get(start+30)||[])],{start,end:start+60});
+    const blockMetrics=out.filter(m=>m.condition_type==='block');
+    for (const id of ['rt_sd','omission_rate','commission_rate','go_omission_rate','stop_response_probability']) {
+      const points=blockMetrics.filter(m=>m.metric_id===id&&F(m.estimate)&&F(m.window_start_s)&&F(m.window_end_s)).map(m=>[(m.window_start_s+m.window_end_s)/120,m.estimate]);
+      if (points.length>=2) out.push(metric(id+'_time_slope',slope(points),id==='rt_sd'?'ms/min':'proportion/min',points.length,
+        {set:'block_level_valid',status:'caution',reason:'descriptive_time_trend'}));
+    }
+    return out;
+  }
+  function dynamics(rows, getRt, runs, comparable=()=>true) {
+    const output=[], chains=[];
+    for (const row of rows) {
+      const chain=chains.at(-1);
+      if (chain && adjacent(chain.at(-1),row)) chain.push(row);
+      else chains.push([row]);
+    }
+    const ordered=rows.map(getRt).filter(F).sort((a,b)=>a-b);
+    const threshold=q(ordered,.9), count=ordered.filter(rt=>rt>threshold).length;
+    const slow={set:'correct_rt',status:ordered.length?'caution':'not_applicable',
+      reason:ordered.length?'within_session_p90':'insufficient_observations'};
+    output.push(metric('slow_rt_threshold_ms',threshold,'ms',ordered.length,slow),
+      metric('slow_rt_n',ordered.length?count:null,'count',ordered.length,{...slow,denominator:ordered.length}),
+      proportion('slow_rt_rate',count,ordered.length,{...slow,ci:false}));
+    for (let lag=1;lag<=5;lag++) {
+      const pairs=[];
+      for (const chain of chains) {
+        for (let i=lag;i<chain.length;i++) {
+          const a=chain[i-lag], b=chain[i], x=getRt(a), y=getRt(b);
+          if (F(x) && F(y) && comparable(a,b)) pairs.push([x,y]);
+        }
+      }
+      const n=pairs.length, mx=avg(pairs.map(p=>p[0])), my=avg(pairs.map(p=>p[1]));
+      const xx=pairs.reduce((sum,[x])=>sum+(x-mx)**2,0), yy=pairs.reduce((sum,[,y])=>sum+(y-my)**2,0);
+      const xy=pairs.reduce((sum,[x,y])=>sum+(x-mx)*(y-my),0);
+      const correlation=n>=3 && xx>0 && yy>0 ? Math.min(1,Math.max(-1,xy/Math.sqrt(xx*yy))) : null;
+      output.push(metric('rt_autocorrelation',correlation,'ratio',n,{type:'trial_lag',condition:lag,set:'eligible_uncompressed_positions',
+        status:correlation===null?'not_applicable':'caution',
+        reason:correlation===null?(n<3?'insufficient_pairs':'constant_pair_series'):'descriptive_dependent_pairs'}));
+    }
+    for (const {key,opportunity,error} of runs) {
+      const lengths=[];
+      let n=0;
+      for (const chain of chains) {
+        let first=null, length=0;
+        function flush() {
+          if (length) lengths.push({first,length});
+          first=null; length=0;
+        }
+        for (const row of chain) {
+          if (!opportunity(row)) continue;
+          n++;
+          if (error(row)) { first ||= row; length++; }
+          else flush();
+        }
+        flush();
+      }
+      const opts={type:'error_sequence',condition:key,set:'eligible_opportunities',denominator:n};
+      output.push(metric('error_run_n',n?lengths.length:null,'count',n,opts),
+        metric('error_run_longest',n?Math.max(0,...lengths.map(r=>r.length)):null,'count',n,opts));
+      for (const [length,items] of groups(lengths,r=>r.length))
+        output.push(metric('error_run_length_n',items.length,'count',lengths.length,
+          {...opts,type:'error_sequence_length',condition:key+'/'+length,denominator:lengths.length}));
+      for (const {first,length} of lengths)
+        output.push(metric('error_run_length',length,'count',length,
+          {...opts,type:'error_sequence_start',condition:[key,first.block,first.ordinal+1].join('/'),denominator:null}));
+    }
+    return output;
+  }
+  function matched(rows, classify, getRt, isCorrect, condition, nextEligible=()=>true) {
+    const comparisons=[], baselines=[];
+    for (let i=1;i<rows.length;i++) {
+      const a=rows[i-1], b=rows[i];
+      if (!adjacent(a,b) || !nextEligible(b)) continue;
+      const label=classify(a);
+      if (!label) continue;
+      const item={a,b,label,key:[a.block,a.segment,condition(a),condition(b)].join('|')};
+      (label==='reference'?baselines:comparisons).push(item);
+    }
+    const used=new Set(), records=[];
+    const byCondition=groups(baselines,x=>x.key);
+    for (const [label,items] of groups(comparisons,x=>x.label)) {
+      used.clear();
+      const differences=[], prePost=[], accuracy=[];
+      for (const x of items) {
+        const refs=(byCondition.get(x.key)||[]).filter(r=>!used.has(r) && Math.abs(r.b.ordinal-x.b.ordinal)>1);
+        const nearest=refs.reduce((best,r)=>!best || Math.abs(r.b.ordinal-x.b.ordinal)<Math.abs(best.b.ordinal-x.b.ordinal)?r:best,null);
+        if (!nearest) continue;
+        used.add(nearest);
+        const a=getRt(x.b), b=getRt(nearest.b);
+        if (F(a) && F(b)) differences.push(a-b);
+        accuracy.push(Number(isCorrect(x.b))-Number(isCorrect(nearest.b)));
+        const previous=rows[rows.indexOf(x.a)-1];
+        if (adjacent(previous,x.a) && condition(previous)===condition(x.b) && F(a) && F(getRt(previous)))
+          prePost.push(a-getRt(previous));
+      }
+      const opts={set:'condition_matched_adjacent',type:'previous_outcome',condition:label,reason:'descriptive_time_and_selection_confound'};
+      for (const [id,values,unit] of [['post_rt_difference',differences,'ms'],['post_minus_pre_rt',prePost,'ms'],['post_accuracy_difference',accuracy,'proportion']])
+        records.push(metric(id,avg(values),unit,values.length,{...opts,status:values.length?'caution':'not_applicable'}));
+    }
+    const errors = new Set(['miss','fa','omission','wrong','fail','early']);
+    let pairs=0, clusters=0;
+    for (let i=1;i<rows.length;i++) {
+      if (!adjacent(rows[i-1],rows[i]) || !errors.has(rows[i-1].outcome)) continue;
+      pairs++;
+      if (errors.has(rows[i].outcome)) clusters++;
+    }
+    records.push(proportion('error_after_error',clusters,pairs,{set:'adjacent_after_error',ci:false,status:pairs?'caution':undefined,reason:pairs?'dependent_adjacencies':undefined}));
+    return records;
+  }
+  return {version, avg, rate, q, wilson, dist, metric, scope, proportion, distributions, slope, groups, adjacent, temporal, dynamics, matched};
+})();
+
+/* Long CSV extensions. Keep original columns first for existing importers. */
+const Csv = (() => {
+  const common=['schema_version','protocol_id','protocol_version','protocol_fingerprint','session_uid',
+    'session_started_utc','test_mode','seed','participant_id'];
+  const metricFields=['metric_id','estimate','unit','n','denominator','ci_low','ci_high','ci_method','status','reason',
+    'algorithm_version','analysis_set_id','condition_type','condition_value','window_start_s','window_end_s'];
+  function build(head, session, rows) {
+    const columns=[...new Set([...head,...common,...Data.trialFields,...metricFields])];
+    const base={schema_version:Data.schema,protocol_id:session.protocol,protocol_version:session.protocol.split('-v').at(-1),
+      protocol_fingerprint:session.fingerprint,session_uid:session.id,session_started_utc:session.started,
+      test_mode:session.mode,seed:session.seed,participant_id:session.participant};
+    return Data.csv(columns,rows.map(row=>({...base,...row})));
+  }
+  function timingFlags(trials,tasks,getStart,getEnd) {
+    const flagged=new Map();
+    for (const trial of trials) {
+      const lo=getStart(trial), hi=getEnd(trial);
+      const flags=[];
+      if (Number.isFinite(lo) && Number.isFinite(hi) && tasks.some(task=>task.event_end_perf_ms>lo && task.event_time_perf_ms<hi))
+        flags.push('long_task_overlap');
+      if (trial.longFrameCount>0) flags.push('long_frame');
+      if (trial.cadenceChanged) flags.push('raf_cadence_shift');
+      if (trial.audioTiming?.mapping==='unavailable' || trial.audioOk && !Number.isFinite(trial.audioOutput)) flags.push('unmapped_audio');
+      if (flags.length) flagged.set(trial.id, flags.join('|'));
+    }
+    return flagged;
+  }
+  function quality(trials, metrics, session, plannedFormal, formalPhase) {
+    const expected=trials.filter(t=>t.kind!=='extra'&&t.phase===formalPhase);
+    const records=Object.fromEntries(['completed','technical_invalid','interrupted','not_presented','presented','planned'].map(k=>[k,0]));
+    const ids=new Set(), issues=[];
+    for (const t of trials) {
+      if (t.kind==='extra') continue;
+      if (!t.id || ids.has(t.id)) issues.push('missing_or_duplicate_trial_id');
+      ids.add(t.id);
+      if (t.phase===formalPhase) {
+        const state=Data.state(t);
+        if (Object.hasOwn(records,state)) records[state]++;
+        else issues.push('unknown_trial_state');
+      }
+    }
+    if (expected.length!==plannedFormal) issues.push('formal_count_differs_from_protocol');
+    if (records.presented || records.planned) issues.push('open_state_at_report');
+    if (session.inputs.some(e=>e.trial_id&&!ids.has(e.trial_id))) issues.push('unlinked_input');
+    for (const t of expected.filter(Data.eligible)) {
+      const onset=t.softwareOnset??t.t0, close=t.responseWindowClosedAt??t.windowEndAt;
+      if (!Number.isFinite(onset)||!Number.isFinite(close)||onset>close) issues.push('invalid_trial_time_order');
+      const allowed=t.kind==='probe'?(t.isGo?['hit','miss']:['fa','cr']):t.kind==='cue'?['cue_ok','premature']:
+        t.type==='go'?['correct','wrong','omission']:['success','fail','early'];
+      if (!allowed.includes(t.outcome)) issues.push('outcome_and_class_mismatch');
+    }
+    for (const m of metrics) if (m.n<0 || m.denominator<0 || (m.estimate!==null && !Number.isFinite(m.estimate)))
+      issues.push('invalid_metric_record');
+    const technicalStatus=!records.completed?'invalid':issues.length || records.completed!==plannedFormal?'review':'completed';
+    return {records,plannedFormal,issues:[...new Set(issues)],inputs:session.inputs.length,technicalStatus};
+  }
+  function extraRows(session, metrics, q, parameter) {
+    const entries=[];
+    for (const [k,v] of Object.entries(session.device)) entries.push(parameter('metadata',k,v));
+    for (const k of Object.keys(q.records)) entries.push(parameter('quality','formal_'+k,q.records[k]));
+    entries.push(parameter('quality','formal_expected',q.plannedFormal),parameter('quality','integrity_flags',q.issues.join('|')),
+      parameter('quality','technical_quality',q.technicalStatus),parameter('metadata','clinical_validation','unvalidated'));
+    for (const [k,items] of Stats.groups(session.inputs,e=>e.event_class)) entries.push(parameter('quality','input_'+k+'_n',items.length));
+    for (const e of session.inputs) entries.push({record_type:'input_event',...e});
+    for (const e of session.events) entries.push({record_type:'session_event',...e});
+    for (const m of metrics) entries.push({record_type:'metric',...m});
+    return entries;
+  }
+  return {build,timingFlags,quality,extraRows};
+})();
+
+/* Shared report layout. Static labels are localized independently of testing. */
+const Report = (() => {
+  const zh={
+    slow_rt_threshold_ms:'慢反应阈值（会话 P90）',
+    slow_rt_n:'慢反应次数',
+    slow_rt_rate:'慢反应比例',
+    trial_lag:'试次滞后',
+    rt_autocorrelation:'反应时间自相关',
+    error_sequence:'错误序列',
+    error_sequence_length:'错误序列长度分布',
+    error_sequence_start:'错误序列起点',
+    error_run_n:'错误序列数',
+    error_run_longest:'最长错误序列',
+    error_run_length:'序列长度',
+    error_run_length_n:'该长度的序列数',
+    window_coverage_s:'观察时长（秒）',
+    eligible_target_base_rate:'有效目标基率',
+    planned_probe_exclusion_rate:'计划试次排除比例',
+    ssrt_integration:'SSRT（积分法）', stop_response_probability:'停止试次反应率',
+    stop_success_rate:'成功停止率', go_omission_rate:'Go 遗漏率', rt_median:'反应时中位数',
+    rt_sd:'反应时标准差', rt_cv:'反应时变异系数', rt_time_slope:'反应时随时间的斜率',
+    omission_rate:'遗漏率', commission_rate:'错报率', d_prime:'辨别力 d′', rt_mean:'平均反应时',
+    hit_rate:'命中率', beta:'反应偏向 β', criterion_c:'反应标准 c',
+    valid:'可报告', caution:'需复核', invalid:'不可计算', not_applicable:'不可计算',
+    overall:'总体', block:'区块', half:'半程', fixed_60s:'60 秒窗口',
+    rolling_60s_step_30s:'滚动 60 秒（步长 30 秒）', modality:'模态',
+    modality_by_demand:'模态 × 目标基率', ax_pair:'AX 条件', ip_match:'相邻匹配',
+    early_response_sensitivity:'过早反应敏感性分析', modality_by_demand_block:'视听四格区块计数',
+    planned_target_n:'计划目标数',planned_nontarget_n:'计划非目标数',early_recovered_response_n:'后续有效反应数',
+    ip_digit_mismatch:'不同数位数', staircase:'阶梯', planned_ssd_ms:'计划 SSD（ms）',
+    previous_outcome:'前一试次结果', ssd_planned_mean:'平均计划 SSD',
+    ssd_software_mean:'平均软件 SSD', stop_n:'有效停止试次数'
+  };
+  const en={
+    slow_rt_threshold_ms:'Slow RT threshold (session P90)',
+    slow_rt_n:'Slow responses',
+    slow_rt_rate:'Slow response proportion',
+    trial_lag:'Trial lag',
+    rt_autocorrelation:'RT autocorrelation',
+    error_sequence:'Error sequences',
+    error_sequence_length:'Error run lengths',
+    error_sequence_start:'Error run starts',
+    error_run_n:'Error runs',
+    error_run_longest:'Longest error run',
+    error_run_length:'Run length',
+    error_run_length_n:'Runs of this length',
+    window_coverage_s:'Observed onset span (s)',
+    eligible_target_base_rate:'Eligible target base rate',
+    planned_probe_exclusion_rate:'Proportion of planned probes excluded',ssrt_integration:'SSRT (integration)',stop_response_probability:'Stop response rate',
+    stop_success_rate:'Successful stopping',go_omission_rate:'Go omissions',rt_median:'Median RT',
+    rt_sd:'RT SD',rt_cv:'RT CV',rt_time_slope:'RT slope over time',
+    omission_rate:'Omissions',commission_rate:'Commissions',d_prime:'Discriminability d′',
+    early_response_sensitivity:'Early-response sensitivity', modality_by_demand_block:'Audiovisual cell counts by block',
+    planned_target_n:'Planned targets',planned_nontarget_n:'Planned nontargets',early_recovered_response_n:'Later eligible responses',
+    valid:'Reportable',caution:'Review',invalid:'Unavailable',not_applicable:'Unavailable'};
+  const reasons={
+    partial_session:['提前结束','Session ended early'], missing_go_or_stop:['有效 Go 或 Stop 数据不足','Insufficient eligible Go or Stop trials'],
+    stop_response_probability:['停止反应率超出 25%–75%','Stop response rate outside 25%–75%'],
+    race_model_check:['失败 Stop 的平均 RT 大于有反应 Go','Mean failed-Stop RT exceeds mean responded-Go RT'],
+    nonpositive_ssrt:['估计值小于等于零','Nonpositive SSRT estimate'],
+    fewer_than_50_stop_trials_group_guidance:['有效 Stop 少于 50 个（组水平建议）','Fewer than 50 eligible Stop trials (group-level guidance)'],
+    go_omissions_over_10_percent_local:['Go 遗漏率超过 10%（项目提示）','Go omissions over 10% (local review flag)'],
+    excluded_technical_trials:['有技术排除或中断','Technical exclusions or interruptions'],
+    insufficient_observations:['样本不足','Insufficient observations'],
+    mixed_or_auditory_software_timing_exploratory:['软件计时，探索性比较','Software timing, exploratory comparison'],
+    audio_onset_unmapped:['听觉输出时间未映射','Unmapped auditory output timing'],
+    descriptive_time_trend:['描述性时间趋势','Descriptive trend over time'],
+    constant_response_pattern:['未区分目标和非目标的恒定反应','Constant responding across targets and nontargets'],
+    descriptive_common_response_window:['统一反应窗后的描述性关联','Descriptive association within a common response window'],
+    av_insufficient_sample_local:['分层样本低于预定项目阈值','Sample below the local analysis threshold'],
+    isi_common_window_too_short:['共同反应窗过短','Common response window too short']
+  };
+  function cell(row, type, value) {
+    const e=document.createElement(type); e.textContent=String(value??'—'); row.append(e); return e;
+  }
+  function value(m) {
+    if (m?.estimate==null) return '—';
+    const percent=m.unit==='proportion', number=percent?m.estimate*100:m.estimate;
+    return (m.unit==='count'?String(number):number.toFixed(m.unit==='ratio'?2:1)) +
+      (percent?'%':['ms','ms/min','ms/s'].includes(m.unit)?' '+m.unit:'');
+  }
+  function canvasPlot(canvas,plot,english) {
+    const rect=canvas.getBoundingClientRect(), w=rect.width, h=rect.height;
+    if (w<20||h<20) return;
+    const dpr=devicePixelRatio||1;
+    canvas.width=Math.round(w*dpr); canvas.height=Math.round(h*dpr);
+    const c=canvas.getContext('2d'); c.scale(dpr,dpr);
+    c.font='12px system-ui'; c.fillStyle='#485363';
+    const points=plot.points.filter(p=>Number.isFinite(p[0])&&Number.isFinite(p[1]));
+    if (!points.length) {
+      c.fillText(english?'Insufficient observations':'有效样本不足',24,40); return;
+    }
+    const left=52,right=w-20,top=24,bottom=h-48;
+    const xMax=Math.max(1,...points.map(p=>p[0])), xMin=plot.xStart??0;
+    const yMax=plot.yMax??Math.max(1,...points.map(p=>p[1]))*1.1;
+    const xpos=x=>left+(x-xMin)/Math.max(1e-9,xMax-xMin)*(right-left);
+    const ypos=y=>bottom-y/yMax*(bottom-top);
+    c.textAlign='right';
+    for (let i=0;i<=4;i++) {
+      const y=yMax*i/4, py=ypos(y);
+      c.strokeStyle='#dbe1eb'; c.beginPath(); c.moveTo(left,py); c.lineTo(right,py); c.stroke();
+      c.fillText(String(Math.round(y)),left-7,py+4);
+    }
+    c.textAlign='center';
+    for (let i=0;i<=4;i++) {
+      const x=xMin+(xMax-xMin)*i/4;
+      c.fillText(Number(x.toFixed(1)),xpos(x),bottom+17);
+    }
+    c.fillText(plot.xUnit,(left+right)/2,bottom+36);
+    c.textAlign='left'; c.fillText(plot.yUnit,8,14);
+    c.fillStyle='#2b4fc4';
+    const cap=(x,min,max)=>Math.max(min,Math.min(x,max));
+    for (const [x,y,lo,hi] of points) {
+      const px=cap(xpos(x),left,right), py=cap(ypos(y),top,bottom);
+      if (Number.isFinite(lo)&&Number.isFinite(hi)) {
+        c.strokeStyle='#7485bd'; c.beginPath(); c.moveTo(px,ypos(lo)); c.lineTo(px,ypos(hi)); c.stroke();
+      }
+      c.beginPath(); c.arc(px,py,3,0,2*Math.PI); c.fill();
+    }
+    if (plot.line?.length) {
+      c.beginPath(); c.strokeStyle='#172c70'; c.lineWidth=2;
+      plot.line.forEach(([x,y,newSegment],i)=> i&&!newSegment?c.lineTo(xpos(x),ypos(y)):c.moveTo(xpos(x),ypos(y)));
+      c.stroke();
+    }
+  }
+  function metricNature(m) {
+    const id=m.metric_id, type=m.condition_type;
+    if (id==='rt_autocorrelation' || id.startsWith('slow_rt_') || id.endsWith('_slope') || id.startsWith('post_') || id.startsWith('av_') ||
+        ['error_after_error','ax_pbi_error','ax_d_prime_context'].includes(id) ||
+        ['previous_outcome','response_rt_half','response_rt_quartile','modality','modality_by_demand',
+          'early_response_sensitivity','preceding_planned_isi_ms','preceding_software_isi_1s_bin'].includes(type) ||
+        id.startsWith('ssrt_integration_') || id==='ssrt_median_historical') return 'exploratory';
+    return type==='overall' && ['ssrt_integration','stop_response_probability','stop_n','go_omission_rate',
+      'omission_rate','commission_rate','d_prime','rt_median','rt_sd'].includes(id) ? 'core' : 'descriptive';
+  }
+  function render(root, options) {
+    const select=root.querySelector('select');
+    const draw=()=>{
+      const english=select.value==='en', tr=(a,b)=>english?b:a;
+      const names=english?en:zh, label=x=>names[x] || x.replaceAll('_',' ');
+      select.setAttribute('aria-label',tr('报告语言','Report language'));
+      root.lang=english?'en':'zh-CN';
+      const heading=root.querySelector('h2'); heading.textContent=tr('结果报告','Results report');
+      root.querySelector('.research-meta').textContent=options.metadata;
+      const status=root.querySelector('.research-status');
+      const q=options.quality;
+      const technical={completed:tr('已完成','Completed'),review:tr('需复核','Review'),invalid:tr('无有效记录','No eligible records')};
+      const metricStatus=m=>m.status==='not_applicable'?tr('样本不足或不适用','Insufficient or inapplicable'):
+        m.status==='invalid'?tr('估计不可用','Estimate unavailable'):
+        metricNature(m)==='exploratory'?tr('可计算 · 探索性','Available · exploratory'):
+        m.status==='caution'?tr('可计算，有限制','Available with limitations'):tr('可计算','Available');
+      status.textContent=tr('技术质量','Technical quality')+' · '+technical[q.technicalStatus]+' · '+
+        tr('正式有效记录 ','Eligible formal records ')+q.records.completed+'/'+q.plannedFormal +
+        (options.statusReason ? ' · '+options.statusReason.split('|').map(r=>reasons[r]?.[english?1:0]||r).join(tr('、',', ')) : '');
+      const tbody=root.querySelector('.research-core tbody'); tbody.replaceChildren();
+      for (const m of options.core) {
+        const row=tbody.insertRow(); cell(row,'th',label(m.metric_id)).scope='row';
+        cell(row,'td',['invalid','not_applicable'].includes(m.status)?'—':value(m)); cell(row,'td',m.n);
+        const state=cell(row,'td',metricStatus(m)); if (m.reason) state.title=m.reason.split('|').map(r=>reasons[r]?.[english?1:0]||r.replaceAll('_',' ')).join(tr('、',', '));
+      }
+      root.querySelector('.research-trend-label').textContent=tr(options.plot.zh,options.plot.en)+' · N='+options.plot.n;
+      const canvas=root.querySelector('.research-trend');
+      canvas.setAttribute('aria-label',root.querySelector('.research-trend-label').textContent);
+      canvasPlot(canvas,options.plot,english);
+      const advanced=root.querySelector('.research-advanced');
+      advanced.querySelector('summary').textContent=tr('分布、时间与条件分析','Distribution, time and conditions');
+      const box=advanced.querySelector('.research-tables'); box.replaceChildren();
+      for (const plot of options.secondaryPlots || []) {
+        const detail=document.createElement('details'), summary=document.createElement('summary');
+        summary.textContent=tr(plot.zh,plot.en)+' · N='+plot.n;
+        const chart=document.createElement('canvas'); chart.className='research-trend'; chart.setAttribute('role','img');
+        chart.setAttribute('aria-label',summary.textContent);
+        detail.append(summary,chart); box.append(detail);
+        const redraw=()=>{if(detail.open) canvasPlot(chart,plot,english);};
+        detail.ontoggle=redraw;
+        chart._redraw=redraw;
+      }
+      const groupMap=Stats.groups(options.metrics,m=>m.condition_type);
+      for (const [type,items] of groupMap) {
+        const detail=document.createElement('details'), summary=document.createElement('summary');
+        summary.textContent=label(type); detail.append(summary);
+        const table=document.createElement('table'); table.className='research-table';
+        const header=table.createTHead().insertRow();
+        for (const h of [tr('指标','Metric'),tr('条件','Condition'),tr('估计','Estimate'),'N',tr('区间','Interval'),tr('判定','Status')]) cell(header,'th',h);
+        const body=table.createTBody();
+        for (const m of items) {
+          const row=body.insertRow();
+          cell(row,'th',label(m.metric_id)).scope='row';
+          const coverage=m.window_start_s===null?'':(' · '+m.window_start_s.toFixed(1)+'–'+m.window_end_s.toFixed(1)+' s');
+          cell(row,'td',(m.condition_value||'—')+coverage);
+          cell(row,'td',['invalid','not_applicable'].includes(m.status)?'—':value(m)); cell(row,'td',m.n);
+          const interval=cell(row,'td',m.ci_low===null||['invalid','not_applicable'].includes(m.status)?'—':(100*m.ci_low).toFixed(1)+'–'+(100*m.ci_high).toFixed(1)+'%');
+          if (m.ci_low!==null) interval.title=tr('Wilson 95% 描述区间','Wilson 95% descriptive interval');
+          const reason=m.reason?.split('|').map(r=>reasons[r]?.[english?1:0]||r.replaceAll('_',' ')).join(tr('、',', '));
+          const result=cell(row,'td',metricStatus(m)); if (reason) result.title=reason;
+        }
+        detail.append(table); box.append(detail);
+      }
+      document.querySelector('.research-notice').textContent=tr('仅供科研使用，未完成临床验证，不用于独立诊断。','For research use only. Not clinically validated for standalone diagnosis.');
+      document.querySelectorAll('.research-audit > summary').forEach(el=>{
+        el.textContent=el.parentElement.classList.contains('research-trials')?tr('逐试次记录','Trial records'):tr('技术与协议审计','Technical and protocol audit');
+      });
+    };
+    root._redraw=()=>{
+      canvasPlot(root.querySelector('.research-trend'),options.plot,select.value==='en');
+      root.querySelectorAll('.research-tables canvas').forEach(canvas=>canvas._redraw?.());
+    };
+    select.onchange=draw;
+    draw();
+  }
+  return {render};
+})();
+
+/* Offline acquisition and analysis shared by Open SST and Open CPT. */
+const Data = (() => {
+  const finite = Number.isFinite;
+  const schema = '2.0';
+  const trialFields = [
+    'trial_id','trial_state','technical_valid','exclusion_reason','segment_id','practice_attempt',
+    'planned_onset_perf_ms','software_onset_perf_ms','planned_offset_perf_ms','software_offset_perf_ms',
+    'response_close_perf_ms','planned_isi_after_ms','planned_isi_before_ms','software_isi_before_ms',
+    'software_soa_before_ms','planned_iti_ms','planned_stop_perf_ms','signal_status','audio_buffer_ms',
+    'audio_output_estimate_ms','audio_error','audio_mapping','timing_flags','response_rt_raw_ms',
+    'event_time_perf_ms','event_handled_perf_ms','event_type','event_key','pointer_type','key_repeat',
+    'event_class','event_reason','event_end_perf_ms','frame_delta_raw_ms','event_rt_raw_ms'
+  ];
+  function seed() {
+    return Array.from(crypto.getRandomValues(new Uint32Array(4)), n => n.toString(16).padStart(8,'0')).join('');
+  }
+  function rng(seedText) {
+    let state = 2166136261;
+    for (const ch of seedText) state = Math.imul(state ^ ch.charCodeAt(0), 16777619);
+    return () => {
+      state = (state + 0x6D2B79F5) | 0;
+      let n = Math.imul(state ^ (state >>> 15), 1 | state);
+      n ^= n + Math.imul(n ^ (n >>> 7), 61 | n);
+      return ((n ^ (n >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function session(protocol, config, participant, mode) {
+    const canonical = JSON.stringify(Object.fromEntries(Object.entries(config)
+      .filter(([key]) => !['pid','session','seed'].includes(key)).sort(([a],[b]) => a.localeCompare(b,'en'))));
+    let hash = 0xcbf29ce484222325n;
+    for (const byte of new TextEncoder().encode(protocol + '\n' + canonical)) {
+      hash = BigInt.asUintN(64, (hash ^ BigInt(byte)) * 0x100000001b3n);
+    }
+    return {
+      id: crypto.randomUUID ? crypto.randomUUID() : seed(), participant, protocol, mode,
+      fingerprint: hash.toString(16).padStart(16,'0'), seed: config.seed || seed(),
+      started: new Date().toISOString(), inputs: [], events: [],
+      device: typeof navigator === 'undefined' ? {} : {
+        user_agent: navigator.userAgent || 'unknown', platform_hint: navigator.userAgentData?.platform || navigator.platform || 'unknown',
+        screen_px_css: screen.width + 'x' + screen.height, viewport_px_css: innerWidth + 'x' + innerHeight,
+        device_pixel_ratio: devicePixelRatio || null, visual_viewport_scale: globalThis.visualViewport?.scale ?? null,
+        physical_refresh_rate_hz: 'unknown', browser_zoom: 'unknown', device_model: 'unknown',
+        max_touch_points: navigator.maxTouchPoints ?? null, fullscreen_at_start: !!document.fullscreenElement,
+        time_origin_utc_ms: performance.timeOrigin
+      }
+    };
+  }
+  function startActive(session, phase, at=performance.now()) {
+    const elapsed=session.activeClock?.phase===phase ? session.activeClock.elapsed : 0;
+    const segment={phase,event_type:'active_clock_segment',event_time_perf_ms:at};
+    session.activeClock={phase,elapsed,segment};
+    session.events.push(segment);
+  }
+  function activeTime(session, at) {
+    const clock=session?.activeClock;
+    return clock?.segment ? clock.elapsed+at-clock.segment.event_time_perf_ms : null;
+  }
+  function stopActive(session, at=performance.now()) {
+    const clock=session?.activeClock;
+    if (!clock?.segment) return;
+    clock.elapsed=activeTime(session,at);
+    clock.segment.event_end_perf_ms=at;
+    clock.segment=null;
+  }
+  function inputTime(ev, handledAt) {
+    const raw=finite(ev.timeStamp)?ev.timeStamp:null;
+    if (raw===null || raw===0) return {raw,time:handledAt,reason:'handler_time_fallback'};
+    const epoch=raw>=1e12;
+    const time=epoch?raw-performance.timeOrigin:raw;
+    if (!finite(time) || time<0) return {raw,time:null,reason:'invalid_timestamp_origin'};
+    if (time>handledAt) return {raw,time:null,reason:'future_event_timestamp'};
+    return {raw,time,reason:epoch?'epoch_timestamp_normalized':null};
+  }
+  function input(session, ev, resolveTrial, handler) {
+    const at=performance.now(), {raw,time,reason}=inputTime(ev,at);
+    const trial=typeof resolveTrial==='function'?resolveTrial(time ?? at):resolveTrial;
+    const nonPrimary=ev.type==='pointerdown' && (ev.isPrimary===false || (finite(ev.button) && ev.button!==0));
+    const label=time===null?'invalid_timestamp':nonPrimary?'ignored_pointer':ev.repeat?'key_repeat':handler(time);
+    session.inputs.push({
+      trial_id:trial?.id, phase:trial?.phase, block:trial?.block, event_time_perf_ms:time,
+      metadata_key:'raw_input_timestamp_ms', metadata_value:raw,
+      event_rt_raw_ms: time!==null&&finite(trial?.onset ?? trial?.t0) ? time-(trial.onset ?? trial.t0) : null,
+      event_handled_perf_ms:at, event_type:ev.type, event_key:ev.code || ev.key,
+      pointer_type:ev.pointerType || (ev.type==='keydown'?'keyboard':'unknown'),
+      key_repeat:!!ev.repeat, event_class:label, event_reason:reason || (nonPrimary?'non_primary_pointer':null)
+    });
+    return label;
+  }
+  function event(session, name, trial, reason) {
+    if (!session) return;
+    session.events.push({trial_id:trial?.id, phase:trial?.phase, block:trial?.block,
+      event_time_perf_ms:performance.now(), event_type:name, event_reason:reason});
+  }
+  function state(trial) {
+    if (trial.state) return trial.state;
+    if (trial.interrupted) return finite(trial.onset) && trial.onset > 0 ? 'interrupted' : 'not_presented';
+    return 'planned';
+  }
+  function eligible(trial) {
+    return state(trial) === 'completed' && !trial.technicalReason;
+  }
+  function escCSV(value) {
+    if (value == null || (typeof value === 'number' && !finite(value))) return '';
+    let str = typeof value === 'object' ? JSON.stringify(value) : String(value);
+    if (typeof value === 'string' && value !== '-' && (/^[\t\r\n]/.test(str) || /^[\s\uFEFF]*[=+\-@]/.test(str))) str = "'" + str;
+    return /[",\r\n]/.test(str) ? '"' + str.replace(/"/g,'""') + '"' : str;
+  }
+  function csv(head, rows) {
+    return '\uFEFF' + head.join(',') + '\r\n' + rows.map(row => head.map(key => escCSV(row[key])).join(',')).join('\r\n') + '\r\n';
+  }
+  function cadence() {
+    let samples=[], baseline=null;
+    return {
+      reset() { samples=[]; },
+      observe(delta) {
+        if (!(delta>0 && delta<45)) return null;
+        samples.push(delta);
+        if (samples.length<30) return null;
+        samples.sort((a,b)=>a-b);
+        const current=(samples[14]+samples[15])/2;
+        samples=[];
+        const previous=baseline; baseline=current;
+        return previous!==null && Math.abs(current/previous-1)>.20 ? {previous,current}:null;
+      }
+    };
+  }
+  return { cadence, schema, finite, trialFields, rng, session, input, inputTime, event, startActive, stopActive, activeTime, state, eligible, escCSV, csv };
+})();
+
 /* =====================================================================
    CPT 连续操作测验实验软件 —— 单文件、离线可运行
    范式：CPT-X / CPT-AX / CPT-IP；规则：Go / No-Go
@@ -1110,56 +1782,221 @@ function makeEvents(cfg, phase) {
 }
 
 /* ---------- 指标计算（信号检测理论 + 传统 CPT 指标） ---------- */
-function computeMetrics(cfg, events, aborted) {
-  const analyzableEvents = events.filter(e => !e.interrupted);
-  const probes = analyzableEvents.filter(e => e.kind === 'probe');
-  const go = probes.filter(e => e.isGo);
-  const nogo = probes.filter(e => !e.isGo);
-  const hits = go.filter(e => e.outcome === 'hit');
-  const misses = go.filter(e => e.outcome === 'miss');
-  const fas = nogo.filter(e => e.outcome === 'fa');
-  const crs = nogo.filter(e => e.outcome === 'cr');
-  const earlyHits = hits.filter(e => e.early).length;
-  const earlyFas = fas.filter(e => e.early).length;
-  const prem = analyzableEvents.filter(e => e.outcome === 'premature').length + earlyHits + earlyFas; /* Perseverations：<100ms 过早反应总数 */
-  const extra = analyzableEvents.filter(e => e.outcome === 'extra').length;
-  const rtArr = hits.filter(e => !e.early).map(e => e.rt).filter(x => x !== null && x >= 0); /* 统计口径排除 <100ms 过早反应 */
-  const nGo = go.length, nNogo = nogo.length;
-  /* 对数线性校正，避免 0/1 概率导致 d' 无穷 */
-  const pH = (hits.length + 0.5) / (nGo + 1);
-  const pF = (fas.length + 0.5) / (nNogo + 1);
-  const zH = zInv(pH), zF = zInv(pF);
-  const dPrime = zH - zF;
-  const beta = Math.exp(-0.5 * (zH * zH - zF * zF));
-  const c = -0.5 * (zH + zF);
-  const blocks = [];
-  const blkMap = {};
-  for (const e of probes) {
-    if (!(e.block in blkMap)) { blkMap[e.block] = blocks.length; blocks.push({ block: e.block, go: 0, nogo: 0, hits: 0, fas: 0, rt: [] }); }
-    const b = blocks[blkMap[e.block]];
-    if (e.isGo) { b.go++; if (e.outcome === 'hit') { b.hits++; if (!e.early && e.rt >= 0) b.rt.push(e.rt); } }
-    else { b.nogo++; if (e.outcome === 'fa') b.fas++; }
-  }
-  blocks.forEach(b => {
-    b.missRate = b.go ? (b.go - b.hits) / b.go * 100 : 0;
-    b.faRate = b.nogo ? b.fas / b.nogo * 100 : 0;
-    b.rtMean = mean(b.rt); b.rtSD = sd(b.rt);
-  });
+function cptBasic(probes) {
+  const go=probes.filter(e=>e.isGo), nogo=probes.filter(e=>!e.isGo);
+  const hits=go.filter(e=>e.outcome==='hit'), misses=go.filter(e=>e.outcome==='miss');
+  const fas=nogo.filter(e=>e.outcome==='fa'), crs=nogo.filter(e=>e.outcome==='cr');
+  const rtArr=hits.filter(e=>!e.early && e.rt>=100 && Number.isFinite(e.rt) &&
+    (e.modality!=='auditory' || Number.isFinite(e.audioTiming?.estimatedOnsetPerfMs))).map(e=>e.rt);
+  const nGo=go.length, nNogo=nogo.length;
+  const pH=nGo?(hits.length+.5)/(nGo+1):null, pF=nNogo?(fas.length+.5)/(nNogo+1):null;
+  const zH=pH===null?null:zInv(pH), zF=pF===null?null:zInv(pF);
+  const hasClasses=nGo>0 && nNogo>0;
+  const responses=hits.length+fas.length;
+  const constantResponse=hasClasses && (responses===0 || responses===probes.length);
+  const d=Stats.dist(rtArr);
+  const pct=(k,n)=>n?100*k/n:null;
   return {
-    n: probes.length, nGo, nNogo,
-    hits: hits.length, misses: misses.length, fas: fas.length, crs: crs.length,
-    missRate: nGo ? misses.length / nGo * 100 : null,
-    faRate: nNogo ? fas.length / nNogo * 100 : null,
-    hitRate: nGo ? hits.length / nGo * 100 : null,
-    crRate: nNogo ? crs.length / nNogo * 100 : null,
-    pH, pF, dPrime, beta, c,
-    rtMean: mean(rtArr), rtSD: sd(rtArr), rtCV: cv(rtArr), rtMed: median(rtArr),
-    rtMin: rtArr.length ? Math.min.apply(null, rtArr) : null,
-    rtMax: rtArr.length ? Math.max.apply(null, rtArr) : null,
-    prem, extra, earlyHits, earlyFas,
-    totAcc: probes.length ? (hits.length + crs.length) / probes.length * 100 : null,
-    blocks, aborted: !!aborted, durationMs: null
+    n:probes.length,nGo,nNogo,hits:hits.length,misses:misses.length,fas:fas.length,crs:crs.length,
+    earlyHits:hits.filter(e=>e.early).length,earlyFas:fas.filter(e=>e.early).length,
+    hitRate:pct(hits.length,nGo),missRate:pct(misses.length,nGo),faRate:pct(fas.length,nNogo),crRate:pct(crs.length,nNogo),
+    totAcc:pct(hits.length+crs.length,probes.length),pH,pF,
+    dPrime:hasClasses?zH-zF:null,c:hasClasses?-(zH+zF)/2:null,
+    beta:hasClasses?Math.exp((zF*zF-zH*zH)/2):null,constantResponse,
+    rtArr,rtMean:d.mean,rtSD:d.sd,rtMed:d.median,rtCV:d.cv===null?null:100*d.cv,
+    rtMin:rtArr.length?Math.min(...rtArr):null,rtMax:rtArr.length?Math.max(...rtArr):null
   };
+}
+function cptRt(e) {
+  return e.outcome==='hit' && !e.early && Number.isFinite(e.rt) && e.rt>=100 &&
+    (e.modality!=='auditory' || Number.isFinite(e.audioTiming?.estimatedOnsetPerfMs)) ? e.rt : null;
+}
+function cptMetrics(probes, deep=false) {
+  const m=cptBasic(probes);
+  const r=[
+    Stats.proportion('hit_rate',m.hits,m.nGo,{set:'target'}),
+    Stats.proportion('omission_rate',m.misses,m.nGo,{set:'target'}),
+    Stats.proportion('commission_rate',m.fas,m.nNogo,{set:'nontarget'}),
+    Stats.proportion('correct_rejection_rate',m.crs,m.nNogo,{set:'nontarget'}),
+    Stats.proportion('accuracy',m.hits+m.crs,m.n,{set:'probe'}),
+    Stats.metric('target_n',m.nGo,'count',m.n,{set:'probe',denominator:m.n}),
+    Stats.metric('nontarget_n',m.nNogo,'count',m.n,{set:'probe',denominator:m.n}),
+    Stats.metric('responses_n',m.hits+m.fas,'count',m.n,{set:'probe',denominator:m.n}),
+    Stats.metric('early_rt_n',m.earlyHits+m.earlyFas,'count',m.n,{set:'probe'}),
+    ...[['hit_n',m.hits,m.nGo],['omission_n',m.misses,m.nGo],['commission_n',m.fas,m.nNogo],['correct_rejection_n',m.crs,m.nNogo]]
+      .map(([id,value,n])=>Stats.metric(id,value,'count',n,{set:'probe',denominator:n})),
+    ...[['d_prime',m.dPrime],['criterion_c',m.c],['beta',m.beta]].map(([id,estimate])=>
+      Stats.metric(id,estimate,'ratio',m.n,{set:'target_and_nontarget',denominator:m.n,
+        status:m.constantResponse?'invalid':undefined,reason:m.constantResponse?'constant_response_pattern':undefined})),
+    ...Stats.distributions(m.rtArr,'correct_probe_rt').filter(x=>deep||['rt_mean','rt_median','rt_sd','rt_cv','rt_mad','rt_p10','rt_p90'].includes(x.metric_id))
+  ];
+  return r;
+}
+function earlyResponseSensitivity(probes, inputs) {
+  const candidates=Stats.groups(inputs.filter(e=>!e.key_repeat && ['accepted','duplicate','superseded_by_earlier_response'].includes(e.event_class)),
+    e=>e.trial_id);
+  let ignored=0, rescued=0;
+  const rescored=probes.map(e=>{
+    if (!e.early) return e;
+    ignored++;
+    const times=(candidates.get(e.id)||[]).map(input=>input.event_time_perf_ms)
+      .filter(ts=>ts>=e.onset+100 && ts<e.responseWindowClosedAt);
+    const next=times.length?Math.min(...times):null;
+    if (next===null) return {...e,outcome:e.isGo?'miss':'cr',rt:null,early:false};
+    rescued++;
+    return {...e,rt:next-e.onset,early:false};
+  });
+  const set='probe_reclassified_at_least_100_ms';
+  return [
+    ...cptMetrics(rescored).filter(r=>!r.metric_id.startsWith('rt_') && r.metric_id!=='early_rt_n').map(r=>({...r,analysis_set_id:set})),
+    Stats.metric('early_rt_n',ignored,'count',probes.length,{set}),
+    Stats.metric('early_recovered_response_n',rescued,'count',ignored,{set})
+  ];
+}
+function computeMetrics(cfg, events, aborted, basic=false, inputs=[]) {
+  const formal=events.some(e=>e.phase==='test');
+  const scope=formal?'test':'practice';
+  const rows=events.filter(e=>e.phase===scope && e.kind!=='extra');
+  const probes=rows.filter(e=>e.kind==='probe' && Data.eligible(e) &&
+    (e.modality!=='auditory'||Number.isFinite(e.audioTiming?.estimatedOnsetPerfMs)) &&
+    (e.isGo?['hit','miss'].includes(e.outcome):['fa','cr'].includes(e.outcome)));
+  const m=cptBasic(probes);
+  const blocks=[...Stats.groups(probes,e=>e.block)].map(([block,items])=>{
+    const b=cptBasic(items);
+    return {block,go:b.nGo,nogo:b.nNogo,hits:b.hits,fas:b.fas,missRate:b.missRate,faRate:b.faRate,rtMean:b.rtMean,rtSD:b.rtSD,rtN:b.rtArr.length};
+  });
+  const extra=events.filter(e=>e.phase===scope && e.kind==='extra').length;
+  const prem=rows.filter(e=>Data.eligible(e) && (e.early || e.outcome==='premature')).length;
+  const metrics=basic?[]:cptMetrics(probes,true);
+  if (!basic) {
+    const add=(type,condition,record)=>metrics.push(Stats.scope(record,{type,condition}));
+    const split=(type,key,rows=probes)=> {
+      for (const [k,xs] of Stats.groups(rows,key)) cptMetrics(xs).forEach(r=>add(type,k,r));
+    };
+    const adjacentProbes=cfg.paradigm==='cpt-ax'?probes.map(e=>({...e,ordinal:Math.floor(e.ordinal/2)})):probes;
+    const comparable=(a,b)=>cfg.paradigm!=='iva-av'||(a.modality===b.modality && a.demand===b.demand);
+    metrics.push(...Stats.temporal(adjacentProbes,cptRt,xs=>cptMetrics(xs),{
+      position:e=>e.ordinal,plannedCount:formal?cfg.trials:cfg.practiceTrials,comparable
+    }));
+    metrics.push(...Stats.dynamics(adjacentProbes,cptRt,[
+      {key:'target_omission',opportunity:e=>e.isGo,error:e=>e.outcome==='miss'},
+      {key:'all_probe_errors',opportunity:()=>true,error:e=>e.outcome==='miss'||e.outcome==='fa'}
+    ],comparable));
+    for (const r of earlyResponseSensitivity(probes,inputs)) add('early_response_sensitivity','at_least_100_ms',r);
+    if (cfg.paradigm==='cpt-x') {
+      const withIsi=probes.filter(e=>Number.isFinite(e.precedingIsi) &&
+        Number.isFinite(e.onset) && Number.isFinite(e.responseWindowClosedAt) && e.responseWindowClosedAt>e.onset);
+      const commonWindow=withIsi.length?Math.min(...withIsi.map(e=>e.responseWindowClosedAt-e.onset)):null;
+      metrics.push(Stats.metric('isi_common_response_window_ms',commonWindow,'ms',withIsi.length,{set:'probe_with_preceding_isi'}));
+      // Compare conditions over an equal opportunity to respond, without altering trial or overall scores.
+      const comparable=commonWindow>100 ? withIsi.map(e=>Number.isFinite(e.rt)&&e.rt>=commonWindow
+        ? {...e,outcome:e.isGo?'miss':'cr',rt:null,early:false} : e) : [];
+      if (cfg.isiVar!=='var') split('preceding_planned_isi_ms',e=>e.precedingPlannedIsi,comparable);
+      else split('preceding_software_isi_1s_bin',e=>Math.floor(e.precedingIsi/1000)*1000,comparable);
+      const pts=comparable.filter(e=>cptRt(e)!==null).map(e=>[e.precedingIsi/1000,cptRt(e)]);
+      const isiSlope=Stats.slope(pts);
+      metrics.push(Stats.metric('rt_preceding_isi_slope',isiSlope,'ms/s',pts.length,{
+        set:'correct_probe_rt_with_preceding_isi',status:isiSlope===null?'not_applicable':'caution',
+        reason:commonWindow!==null&&commonWindow<=100?'isi_common_window_too_short':
+          isiSlope===null?'insufficient_observations':'descriptive_common_response_window'
+      }));
+    }
+    if (cfg.paradigm==='iva-av') {
+      split('modality',e=>e.modality);
+      const byModality=Object.fromEntries(['visual','auditory'].map(k=>[k,cptBasic(probes.filter(e=>e.modality===k))]));
+      const {auditory,visual}=byModality;
+      const enoughClasses=m=>m.nGo>=10 && m.nNogo>=10;
+      for (const [id,field,unit] of [['av_rt_median_difference','rtMed','ms'],['av_d_prime_difference','dPrime','ratio']]) {
+        const difference=Number.isFinite(auditory[field])&&Number.isFinite(visual[field])?auditory[field]-visual[field]:null;
+        const invalid=field==='dPrime' && (auditory.constantResponse || visual.constantResponse);
+        const enough=field==='dPrime'?[auditory,visual].every(enoughClasses):[auditory,visual].every(x=>x.rtArr.length>=5);
+        metrics.push(Stats.metric(id,difference,unit,field==='rtMed'?auditory.rtArr.length+visual.rtArr.length:auditory.n+visual.n,{
+          set:'modality_contrast',status:!enough?'not_applicable':invalid?'invalid':'caution',
+          reason:!enough?'av_insufficient_sample_local':invalid?'constant_response_pattern':'exploratory_modality_and_base_rate'
+        }));
+      }
+      const planned=rows.filter(e=>e.kind==='probe');
+      const auditedCounts=(type,key,all,eligible)=>{
+        add(type,key,Stats.proportion('eligible_target_base_rate',eligible.filter(e=>e.isGo).length,eligible.length,{set:'probe',ci:false}));
+        add(type,key,Stats.proportion('planned_probe_exclusion_rate',all.length-eligible.length,all.length,{set:'planned_probe',ci:false}));
+        for (const [id,cls] of [['target_n',true],['nontarget_n',false]]) {
+          add(type,key,Stats.metric('planned_'+id,all.filter(e=>e.isGo===cls).length,'count',all.length,{set:'planned_probe'}));
+          if (type==='modality_by_demand_block')
+            add(type,key,Stats.metric(id,eligible.filter(e=>e.isGo===cls).length,'count',eligible.length,{set:'probe'}));
+        }
+      };
+      for (const modality of ['visual','auditory']) for (const demand of ['high-target','low-target']) {
+        const key=modality+'/'+demand;
+        const matches=e=>e.modality===modality&&e.demand===demand;
+        const all=planned.filter(matches), eligible=probes.filter(matches), counts=cptBasic(eligible);
+        auditedCounts('modality_by_demand',key,all,eligible);
+        for (const r of cptMetrics(eligible)) {
+          const sufficient=['hit_rate','omission_rate'].includes(r.metric_id)?counts.nGo>=10:
+            ['commission_rate','correct_rejection_rate'].includes(r.metric_id)?counts.nNogo>=10:
+            ['d_prime','criterion_c','beta','accuracy'].includes(r.metric_id)?enoughClasses(counts):
+            r.metric_id.startsWith('rt_')?counts.rtArr.length>=5:true;
+          if (!sufficient) { r.status='not_applicable'; r.reason='av_insufficient_sample_local'; }
+          add('modality_by_demand',key,r);
+        }
+        for (const block of new Set(planned.map(e=>e.block)))
+          auditedCounts('modality_by_demand_block',(block+1)+'/'+key,all.filter(e=>e.block===block),eligible.filter(e=>e.block===block));
+      }
+      for (const r of metrics) if (r.status==='valid' && r.metric_id.startsWith('rt_')) {
+        r.status='caution'; r.reason='mixed_or_auditory_software_timing_exploratory';
+      }
+    }
+    if (cfg.paradigm==='cpt-ax') {
+      const pairs={};
+      for (const pair of ['AX','AY','BX','BY']) {
+        const xs=probes.filter(x=>x.pairType===pair), count=xs.length;
+        const errors=xs.filter(x=>['miss','fa'].includes(x.outcome)).length;
+        const responses=xs.filter(x=>['hit','fa'].includes(x.outcome));
+        pairs[pair]={n:count, errors, rate:Stats.rate(errors,count)};
+        const rt=responses.filter(x=>x.rt>=100 && !x.early).map(x=>x.rt);
+        add('ax_pair',pair,Stats.proportion('ax_error_rate',errors,count,{set:'ax_probe'}));
+        add('ax_pair',pair,Stats.proportion('ax_response_probability',responses.length,count,{set:'ax_probe'}));
+        add('ax_pair',pair,Stats.proportion('ax_pair_probability',count,probes.length,{set:'probe'}));
+        add('ax_pair',pair,Stats.metric('ax_response_rt_median',Stats.dist(rt).median,'ms',rt.length,{set:'ax_responded_probe_rt'}));
+      }
+      const {AX,AY,BX}=pairs;
+      const context=AX.n&&BX.n?zInv((AX.n-AX.errors+.5)/(AX.n+1))-zInv((BX.errors+.5)/(BX.n+1)):null;
+      const contextN=AX.n+BX.n, responses=AX.n-AX.errors+BX.errors;
+      const constantContext=context!==null && (responses===0 || responses===contextN);
+      const pbi=AY.rate!==null&&BX.rate!==null&&AY.rate+BX.rate>0?(AY.rate-BX.rate)/(AY.rate+BX.rate):null;
+      for (const [id,v,n] of [['ax_d_prime_context',context,AX.n+BX.n],['ax_pbi_error',pbi,AY.n+BX.n]]) metrics.push(
+        Stats.metric(id,v,'ratio',n,{set:'ax_pair_probe',
+          status:v===null?'not_applicable':id==='ax_d_prime_context'&&constantContext?'invalid':'caution',
+          reason:v===null?'missing_class_or_zero_error_sum':id==='ax_d_prime_context'&&constantContext?'constant_response_pattern':
+            Math.min(n-(id==='ax_d_prime_context'?AX.n:AY.n),id==='ax_d_prime_context'?AX.n:AY.n)<10
+              ?'ax_small_condition_counts':'local_go_nogo_exploratory'}));
+    }
+    if (cfg.paradigm==='cpt-ip') {
+      split('ip_match',e=>e.isGo?'match':e.ordinal===0?'sequence_start':'nonmatch');
+      split('ip_digit_mismatch',e=>{
+        if (!e.previous?.stim) return null;
+        return [...e.stim].filter((digit,i)=>digit!==e.previous.stim[i]).length;
+      });
+    }
+    const condition=e=>[e.isGo,e.modality||'visual',e.demand||'',e.pairType||''].join(':');
+    metrics.push(...Stats.matched(adjacentProbes,x=>['hit','cr'].includes(x.outcome)?'reference':x.outcome,cptRt,
+      x=>['hit','cr'].includes(x.outcome),condition));
+    if (probes.length) {
+      const responded=probes.filter(e=>e.rt>=100 && Number.isFinite(e.rt) && !e.early &&
+        (e.modality!=='auditory'||Number.isFinite(e.audioTiming?.estimatedOnsetPerfMs)));
+      const sorted=responded.map(e=>e.rt).sort((a,b)=>a-b);
+      const edges=[.25,.5,.75].map(p=>Stats.q(sorted,p));
+      for (const [k,xs] of Stats.groups(responded,e=>1+edges.filter(edge=>e.rt>edge).length)) {
+        add('response_rt_quartile',k,Stats.proportion('responded_correct_rate',xs.filter(e=>e.outcome==='hit').length,xs.length,
+          {set:'responded_probe_rt',ci:false,status:'caution',reason:'conditioned_on_response'}));
+      }
+    }
+    if (aborted || rows.some(e=>['interrupted','technical_invalid','not_presented'].includes(e.state))) {
+      for (const r of metrics) if (r.status==='valid') {
+        r.status='caution'; r.reason=aborted?'partial_session':'excluded_technical_trials';
+      }
+    }
+  }
+  return {...m,blocks,prem,extra,metrics,aborted:!!aborted,durationMs:null};
 }
 
 /* ---------- 时长估算 / 数据导出 ---------- */
@@ -1177,50 +2014,55 @@ function fmtDuration(ms, en) {
   if (en) return (s >= 60 ? Math.floor(s / 60) + ' min ' + (s % 60) + ' s' : s + ' s');
   return (s >= 60 ? Math.floor(s / 60) + ' 分 ' + (s % 60) + ' 秒' : s + ' 秒');
 }
-function buildCSV(cfg, meta, events) {
-  const head = ['record_type', 'idx', 'metadata_key', 'metadata_value', 'config_key', 'config_value', 'block', 'phase', 'kind', 'pair_type', 'stim', 'modality', 'set', 'demand', 'is_go', 'planned_onset_offset_ms', 'onset_ms', 'onset_lateness_ms', 'offset_ms', 'offset_lateness_ms', 'shown_ms', 'response_perf_ms', 'response_window_closed_at_perf_ms', 'interrupted_at_perf_ms', 'response_rt_ms', 'audio_scheduled_context_time', 'audio_estimated_onset_perf_ms', 'audio_timestamp_mapping', 'audio_base_latency_ms', 'audio_output_latency_ms', 'key', 'outcome', 'early_rt', 'interrupted', 'raf_timestamp_perf_ms', 'raf_delta_ms', 'longtask_start_perf_ms', 'longtask_end_perf_ms', 'longtask_duration_ms'];
-  const rows = events.map((e, i) => [
-    'trial', i + 1, e.block, e.phase, e.kind, e.pairType, e.stim, e.modality || 'visual', e.set || '', e.demand || '', e.isGo ? 1 : 0,
-    e.plannedOnsetOffsetMs !== undefined ? Math.round(e.plannedOnsetOffsetMs) : '',
-    e.onset !== null ? Math.round(e.onset) : '',
-    e.onsetLatenessMs !== undefined ? Number(e.onsetLatenessMs).toFixed(1) : '',
-    e.offset !== null ? Math.round(e.offset) : '',
-    e.offsetLatenessMs !== undefined ? Number(e.offsetLatenessMs).toFixed(1) : '',
-    (e.onset !== null && e.offset !== null) ? Math.round(e.offset - e.onset) : '',
-    Number.isFinite(e.responsePerfMs) ? Number(e.responsePerfMs).toFixed(3) : '',
-    Number.isFinite(e.responseWindowClosedAt) ? Number(e.responseWindowClosedAt).toFixed(3) : '',
-    Number.isFinite(e.interruptedAt) ? Number(e.interruptedAt).toFixed(3) : '',
-    Number.isFinite(e.rt) ? Number(e.rt).toFixed(1) : '',
-    e.audioTiming && Number.isFinite(e.audioTiming.scheduledContextTime) ? e.audioTiming.scheduledContextTime : '',
-    e.audioTiming && Number.isFinite(e.audioTiming.estimatedOnsetPerfMs) ? e.audioTiming.estimatedOnsetPerfMs.toFixed(3) : '',
-    e.audioTiming && e.audioTiming.mapping || '',
-    e.audioTiming && Number.isFinite(e.audioTiming.baseLatencyMs) ? e.audioTiming.baseLatencyMs.toFixed(2) : '',
-    e.audioTiming && Number.isFinite(e.audioTiming.outputLatencyMs) ? e.audioTiming.outputLatencyMs.toFixed(2) : '',
-    e.key || '', e.outcome || '', e.early ? 1 : 0, e.interrupted ? 1 : 0
-  ]);
-  rows.forEach(r => { while (r.length < head.length) r.push(''); });
-  const blank = new Array(head.length).fill('');
-  const addKV=(type,key,value)=>{ const row=blank.slice(); row[0]=type; row[head.indexOf(type==='metadata'?'metadata_key':'config_key')]=key; row[head.indexOf(type==='metadata'?'metadata_value':'config_value')]=typeof value==='object'?JSON.stringify(value):String(value??''); rows.push(row); };
-  Object.entries({software:'Open CPT',version:'2.6.8-dev',subject:meta.subject,sessionDate:meta.date,projectDOI:'https://doi.org/10.5281/zenodo.23092731',license:'CC BY 4.0',openSourceReport:'Open-source software; cite project DOI and retain attribution; indicate modifications.',citation:'Jiang, X. (2026). Open CPT (v2.6.8-dev). Zenodo. https://doi.org/10.5281/zenodo.23092731',licenseURL:'https://creativecommons.org/licenses/by/4.0/',repositoryURL:'Not yet assigned',selectedPreset:cfg.preset||'custom',selectedPresetLabel:($('#fPreset option:checked')||{}).textContent||cfg.preset||'custom',selectedParadigm:cfg.paradigm,selectedParadigmLabel:paradigmLabel(cfg),responseRule:cfg.rule,
-    parameterProvenance: cfg.preset==='visual-auditory-500'
-      ? 'Tinius 2003; Nazari et al. 2025; 32 practice trials are a local design choice.'
-      : (cfg.preset==='visual-letter-360' ? 'Chiang et al. 2015; Fuermaier et al. 2022; 20 practice trials are a local design choice.' : 'Researcher-defined custom parameters.')}).forEach(([k,v])=>addKV('metadata',k,v));
-  Object.entries(cfg).forEach(([k,v])=>addKV('config',k,v));
-  (timing.frameTimestamps || []).forEach((ts,i) => {
-    const row=blank.slice(); row[0]='raf_frame'; row[1]=i+1; row[head.indexOf('raf_timestamp_perf_ms')]=Number(ts).toFixed(3);
-    row[head.indexOf('raf_delta_ms')]=i>0?Number(timing.frameTimestamps[i]-timing.frameTimestamps[i-1]).toFixed(3):''; rows.push(row);
-  });
-  (timing.longTasks || []).forEach((lt,i) => {
-    const row=blank.slice(); row[0]='long_task'; row[1]=i+1;
-    row[head.indexOf('longtask_start_perf_ms')]=Number(lt.start).toFixed(3);
-    row[head.indexOf('longtask_end_perf_ms')]=Number(lt.end).toFixed(3);
-    row[head.indexOf('longtask_duration_ms')]=Number(lt.end-lt.start).toFixed(3); rows.push(row);
-  });
-  const lines = [head.join(',')].concat(rows.map(r => r.map(v => {
-    if (typeof v === 'string') { v = v.replace(/"/g, '""'); if (v.indexOf(',') >= 0 || v.indexOf('"') >= 0) v = '"' + v + '"'; }
-    return v;
-  }).join(',')));
-  return '\uFEFF' + lines.join('\r\n');
+const CPT_LEGACY_HEADER=['record_type', 'idx', 'metadata_key', 'metadata_value', 'config_key', 'config_value', 'block', 'phase', 'kind', 'pair_type', 'stim', 'modality', 'set', 'demand', 'is_go', 'planned_onset_offset_ms', 'onset_ms', 'onset_lateness_ms', 'offset_ms', 'offset_lateness_ms', 'shown_ms', 'response_perf_ms', 'response_window_closed_at_perf_ms', 'interrupted_at_perf_ms', 'response_rt_ms', 'audio_scheduled_context_time', 'audio_estimated_onset_perf_ms', 'audio_timestamp_mapping', 'audio_base_latency_ms', 'audio_output_latency_ms', 'key', 'outcome', 'early_rt', 'interrupted', 'raf_timestamp_perf_ms', 'raf_delta_ms', 'longtask_start_perf_ms', 'longtask_end_perf_ms', 'longtask_duration_ms'];
+function buildCSV(cfg, meta, events, session=null, report=null) {
+  const head=CPT_LEGACY_HEADER;
+  session ||= Data.session('open-cpt-v2.6.8',cfg,meta.subject,'unknown');
+  const formal=events.filter(e=>e.phase==='test'), m=report||computeMetrics(cfg,formal,false,false,session.inputs);
+  const q=m.quality||Csv.quality(events,m.metrics,session,cfg.paradigm==='cpt-ax'?cfg.trials*2:cfg.trials,'test');
+  const tasks=timing.longTasks.filter(lt=>timing.sessionStart===null||(lt.end>=timing.sessionStart && (timing.sessionEnd===null||lt.start<=timing.sessionEnd)));
+  const taskRows=tasks.map(lt=>({record_type:'long_task',event_time_perf_ms:lt.start,event_end_perf_ms:lt.end,
+    longtask_start_perf_ms:lt.start,longtask_end_perf_ms:lt.end,longtask_duration_ms:lt.end-lt.start}));
+  const flags=Csv.timingFlags(events,taskRows,e=>e.softwareOnset,e=>e.responseWindowClosedAt);
+  const rows=events.map((e,i)=>({
+    record_type:e.kind==='extra'?'extra':'trial',idx:i+1,block:e.block,phase:e.phase,kind:e.kind,
+    pair_type:e.pairType,stim:e.stim,modality:e.modality||'visual',set:e.set,demand:e.demand,is_go:e.isGo?1:0,
+    planned_onset_offset_ms:e.plannedOnsetOffsetMs,onset_ms:e.onset,onset_lateness_ms:e.onsetLatenessMs,
+    offset_ms:e.offset,offset_lateness_ms:e.offsetLatenessMs,shown_ms:Number.isFinite(e.offset)&&Number.isFinite(e.onset)?e.offset-e.onset:null,
+    response_perf_ms:e.responsePerfMs,response_window_closed_at_perf_ms:e.responseWindowClosedAt,interrupted_at_perf_ms:e.interruptedAt,
+    response_rt_ms:e.rt,audio_scheduled_context_time:e.audioTiming?.scheduledContextTime,
+    audio_estimated_onset_perf_ms:e.audioTiming?.estimatedOnsetPerfMs,audio_timestamp_mapping:e.audioTiming?.mapping,
+    audio_base_latency_ms:e.audioTiming?.baseLatencyMs,audio_output_latency_ms:e.audioTiming?.outputLatencyMs,key:e.key,outcome:e.outcome,
+    early_rt:e.early?1:0,interrupted:e.interrupted?1:0,trial_id:e.id,
+    trial_state:e.kind==='extra'?null:Data.state(e),technical_valid:e.kind==='extra'?null:Data.eligible(e)?1:0,
+    exclusion_reason:e.technicalReason,segment_id:e.segment,practice_attempt:e.attempt,planned_onset_perf_ms:e.plannedOnset,
+    software_onset_perf_ms:e.softwareOnset,planned_offset_perf_ms:e.plannedOffset,software_offset_perf_ms:e.offset,
+    response_close_perf_ms:e.responseWindowClosedAt,planned_isi_after_ms:e.isi,planned_isi_before_ms:e.precedingPlannedIsi,
+    software_isi_before_ms:e.precedingIsi,software_soa_before_ms:e.precedingSoa,audio_buffer_ms:e.audioTiming?.audioDurationMs,
+    audio_output_estimate_ms:e.audioTiming?.estimatedOnsetPerfMs,audio_error:e.audioTiming?.error,audio_mapping:e.audioTiming?.mapping,
+    timing_flags:flags.get(e.id),response_rt_raw_ms:e.rt
+  }));
+  const parameter=(type,key,value)=> type==='config'
+    ?{record_type:type,config_key:key,config_value:value}
+    :{record_type:type,metadata_key:key,metadata_value:value};
+  const metadata={software:'Open CPT',version:'2.6.12-data',subject:meta.subject,sessionDate:meta.date,projectDOI:'https://doi.org/10.5281/zenodo.23092731',
+    license:'CC BY 4.0',openSourceReport:'Attribution required; indicate modifications.',
+    citation:'Jiang, X. (2026). Open CPT. Zenodo. https://doi.org/10.5281/zenodo.23092731',
+    licenseURL:'https://creativecommons.org/licenses/by/4.0/',repositoryURL:'unknown',
+    selectedPreset:cfg.preset||'custom',selectedPresetLabel:cfg.preset||'custom',selectedParadigm:cfg.paradigm,
+    selectedParadigmLabel:paradigmLabel(cfg),responseRule:cfg.rule,
+    parameterProvenance:cfg.preset==='visual-auditory-500'?'Original preset attribution: Tinius 2003; Nazari et al. 2025; local practice count.'
+      :cfg.preset==='visual-letter-360'?'Original preset attribution: Chiang et al. 2015; Fuermaier et al. 2022; local practice count.':'Researcher-defined options.',
+    audio_duration_definition:'audioDur is the nominal protocol slot; the complete embedded recording is played.',
+    raf_median_interval_ms:m.timingQuality?.frameDurationMedianMs,
+    raf_observed_hz:m.timingQuality?.refreshRate,long_task_supported:timing.longTaskSupported
+  };
+  for (const [k,v] of Object.entries(metadata)) rows.push(parameter('metadata',k,v));
+  for (const [k,v] of Object.entries(cfg)) rows.push(parameter('config',k,v));
+  timing.frames.forEach((e,i)=>rows.push({record_type:'raf_frame',idx:i+1,...e,
+    raf_timestamp_perf_ms:e.event_time_perf_ms,raf_delta_ms:e.frame_delta_raw_ms}));
+  rows.push(...taskRows,...Csv.extraRows(session,m.metrics,q,parameter));
+  return Csv.build(head,session,rows);
 }
 function paradigmLabel(cfg) {
   const m = { 'cpt-x': 'CPT-X', 'cpt-ax': 'CPT-AX', 'cpt-ip': 'CPT-IP', 'iva-av': '视听数字 visual-auditory CPT' };
@@ -1236,8 +2078,14 @@ let overlayMode = 'resume';
 
 class Runner {
   constructor(cfg, meta) {
-    this.cfg = cfg; this.meta = meta;
+    this.cfg = {...cfg}; this.meta = meta;
+    this.acquisition = Data.session('open-cpt-v2.6.8', cfg, meta.subject, 'pending');
+    this.history = [];
+    this.practiceAttempt = 0; this.segment = 0;
+    this.enteredFullscreen = !!document.fullscreenElement;
+    timing.reset(); timing.sessionStart = performance.now();
     this.events = []; this.actions = []; this.openWin = null; this.next = 0;
+    this.playingAudio = [];
     this.paused = false; this.finished = false; this.aborted = false;
     this.pauseElapsed = 0; this.curBlock = 0; this.shownCount = 0;
     this.phase = null; this.phaseStart = 0; this.pauseCount = 0;
@@ -1247,19 +2095,33 @@ class Runner {
   start(phase) {
     hideOverlay();
     this.phase = phase;
-    if (phase === 'test') { timing.reset(); timing.sessionStart = performance.now(); }
-    this.events = makeEvents(this.cfg, phase);
+    if (this.events.length) this.history.push(...this.events);
+    if (phase === 'practice') this.practiceAttempt++;
+    if (this.acquisition.mode === 'pending') this.acquisition.mode = phase === 'practice' ? 'practice_then_test' : 'skip_practice';
+    this.segment++;
+    timing.lastFrame = null;
+    this.events = makeEvents({...this.cfg, seed:this.acquisition.seed}, phase);
+    this.events.forEach((ev, i) => {
+      ev.ordinal = i;
+      ev.attempt = phase === 'practice' ? this.practiceAttempt : null;
+      ev.id = phase + ':' + (ev.attempt ?? 0) + ':' + (i + 1);
+      ev.state = 'planned';
+      ev.previous = this.events[i-1];
+    });
     this.actions = [];
     let off = 0;
     for (const ev of this.events) {
+      ev.plannedOnsetOffsetMs = off;
       this.actions.push({ off, type: 'show', ev });
       this.actions.push({ off: off + (ev.dur || this.cfg.dur), type: 'hide', ev });
       off += (ev.dur || this.cfg.dur) + ev.isi;
     }
     this.actions.push({ off, type: 'close', ev: this.events[this.events.length - 1] });
     this.openWin = null; this.next = 0; this.base = performance.now();
+    Data.startActive(this.acquisition,phase,this.base);
     this.totalTrials = this.events.length; /* 固定原始试次数，后续 extra 事件不影响进度条和计数 */
     this.paused = false; this.finished = false; this.aborted = false;
+    this.overlayKind = null;
     this.pauseElapsed = 0; this.curBlock = 0; this.shownCount = 0; this.pauseCount = 0;
     this._driftFrames = 0; this._driftDrops = 0; this._driftNotified = false; this._fpsWin = []; this._fpsLast = null;
     const bar = $('#runDrift'); if (bar) bar.hidden = true; /* 新一次实验重置计时异常告知 */
@@ -1281,7 +2143,14 @@ class Runner {
       const d = rafTimestamp - timing.lastFrame;
       if (d > 80) { this._driftFrames++; if (!this._driftNotified && this._driftFrames + this._driftDrops >= 3) this.notifyDrift(); }
     }
-    timing.collectFrame(rafTimestamp);
+    if (this.paused) return;
+    const delta=timing.lastFrame===null?null:rafTimestamp-timing.lastFrame;
+    const shift=timing.cadence.observe(delta);
+    if (shift) {
+      if (this.openWin) this.openWin.cadenceChanged=true;
+      Data.event(this.acquisition,'raf_cadence_shift',this.openWin,shift);
+    }
+    timing.collectFrame(rafTimestamp, this.openWin, this.phase);
     this.updateFps(rafTimestamp);
     const elapsed = now - this.base;
     while (this.next < this.actions.length) {
@@ -1297,7 +2166,8 @@ class Runner {
       else if (a.type === 'hide') { this.doHide(a, now); break; }
       else this.doClose(a, now);
     }
-    if (this.next >= this.actions.length && !this.paused) { this.finish(false); return; }
+    if (this.paused) return;
+    if (this.next >= this.actions.length) { this.finish(false); return; }
     this.rafId = requestAnimationFrame(this.tick.bind(this));
   }
   doShow(a, now) {
@@ -1306,17 +2176,75 @@ class Runner {
     /* 先更新 DOM，再读取同一单调时钟；该时间戳仍是软件呈现代理值，不是物理上屏时刻。 */
     if (ev.modality === 'auditory') { this.renderStim(null); ev.audioTiming = playIvaAudio(ev.stim); }
     else this.renderStim(ev.stim);
-    const onsetNow = ev.modality === 'auditory' && ev.audioTiming && Number.isFinite(ev.audioTiming.estimatedOnsetPerfMs) ? ev.audioTiming.estimatedOnsetPerfMs : performance.now();
-    if (this.openWin) this.finalize(this.openWin, onsetNow);
+    ev.softwareOnset = performance.now();
+    ev.state = 'presented';
+    ev.segment = this.segment;
+    ev.activeOnsetMs=Data.activeTime(this.acquisition,ev.softwareOnset);
+    ev.onset=ev.modality!=='auditory'?ev.softwareOnset:
+      Number.isFinite(ev.audioTiming.estimatedOnsetPerfMs)?ev.audioTiming.estimatedOnsetPerfMs:null;
+    if (ev.modality==='auditory') {
+      if (ev.audioTiming.error) ev.technicalReason='audio_failed';
+      else if (!Number.isFinite(ev.onset)) ev.technicalReason='audio_onset_unmapped';
+    }
+    this.auditAudio(ev);
+    if (ev.kind === 'probe' && this.cfg.paradigm === 'cpt-ax' &&
+        (!ev.previous || ev.previous.interrupted || ev.previous.technicalReason)) ev.technicalReason ||= 'cue_unavailable';
+    const onsetNow=Number.isFinite(ev.onset)?ev.onset:ev.softwareOnset;
+    if (this.openWin) {
+      // The command is an audit bound only. A non-response cannot be classified with an unknown next onset.
+      if (!Number.isFinite(ev.onset) && !ev.audioTiming.error &&
+          (!this.openWin.responded || this.openWin.responsePerfMs>=onsetNow))
+        this.invalidate(this.openWin,'following_audio_onset_unmapped');
+      this.finalize(this.openWin,onsetNow);
+    }
+    const reference=ev.previous;
+    if (this.cfg.paradigm==='cpt-ip' && reference &&
+        (!Number.isFinite(reference.softwareOnset) || reference.interrupted ||
+         ['visual_duration_short','incomplete_timing'].includes(reference.technicalReason))) {
+      ev.technicalReason ||= 'previous_stimulus_unavailable';
+    }
+    if (ev.previous?.segment === ev.segment) {
+      ev.precedingPlannedIsi = ev.previous.isi;
+      if (Number.isFinite(ev.previous.softwareOnset)) ev.precedingSoa = ev.softwareOnset - ev.previous.softwareOnset;
+      if (ev.modality !== 'auditory' && ev.previous.modality !== 'auditory' && Number.isFinite(ev.previous.offset))
+        ev.precedingIsi = ev.softwareOnset - ev.previous.offset;
+    }
     ev.plannedOnsetOffsetMs = a.off;
     ev.plannedOnset = this.base + a.off;
-    ev.onset = onsetNow;
-    ev.onsetLatenessMs = onsetNow - ev.plannedOnset;
+    ev.onsetLatenessMs = Number.isFinite(ev.onset)?ev.onset-ev.plannedOnset:null;
     this.openWin = ev;
     this.curBlock = ev.block;
     this.shownCount++;
     this.renderProgress(); this.updateMeta();
     if (this.phase !== 'practice') this.showFeedback(null);
+  }
+  invalidate(ev, reason) {
+    ev.technicalReason ||= reason;
+    if (ev.state==='completed') ev.state='technical_invalid';
+  }
+  auditAudio(ev) {
+    const audio=ev.audioTiming, prev=ev.previous;
+    // A slot shorter than the recording is a protocol risk, independent of observed overlap.
+    if (audio && Number.isFinite(audio.audioDurationMs) && ev.soaMs<audio.audioDurationMs+15)
+      Data.event(this.acquisition,'audio_slot_risk',ev,'buffer_exceeds_planned_soa');
+    const known=Number.isFinite(ev.onset), onset=known?ev.onset:ev.softwareOnset;
+    // Use projected output for audio and the software presentation command for visual probes.
+    this.playingAudio=this.playingAudio.filter(p=>!p.audioTiming.cancelled &&
+      p.onset+p.audioTiming.audioDurationMs>Math.min(onset,ev.softwareOnset));
+    if (known) {
+      for (const p of this.playingAudio) {
+        const end=p.onset+p.audioTiming.audioDurationMs;
+        const overlap=audio ? p.onset<onset+audio.audioDurationMs && onset<end : onset<end;
+        if (!overlap) continue;
+        this.invalidate(p,'audio_slot_overlap');
+        this.invalidate(ev,'preceding_audio_overlap');
+        Data.event(this.acquisition,'audio_overlap',p,'mapped_audio_interval');
+      }
+    }
+    if (!audio && prev?.segment===ev.segment && prev.audioTiming && !prev.audioTiming.error &&
+        !Number.isFinite(prev.onset) && ev.softwareOnset-prev.softwareOnset<prev.audioTiming.audioDurationMs+15)
+      this.invalidate(ev,'preceding_audio_overlap_unresolved');
+    if (audio && known && Number.isFinite(audio.audioDurationMs)) this.playingAudio.push(ev);
   }
   doHide(a, now) {
     this.renderStim(null);
@@ -1327,15 +2255,21 @@ class Runner {
       ev.plannedOffset = this.base + a.off;
       ev.offset = offsetNow;
       ev.offsetLatenessMs = offsetNow - ev.plannedOffset;
-      if (this.phase === 'test' && (offsetNow - ev.onset) < this.cfg.dur * 0.6) this._driftDrops++; /* 呈现时长严重不足视为调度异常 */
+      if (ev.modality !== 'auditory' && offsetNow - ev.softwareOnset < (ev.dur || this.cfg.dur) * 0.6) {
+        ev.technicalReason ||= 'visual_duration_short';
+        if (this.phase === 'test') this._driftDrops++;
+      } /* 呈现时长严重不足视为调度异常 */
       if (this.phase === 'test' && !this._driftNotified && this._driftFrames + this._driftDrops >= 3) this.notifyDrift();
     }
   }
   doClose(a, now) {
-    if (this.openWin) { this.openWin.offset = now; this.finalize(this.openWin, now); this.openWin = null; }
+    if (this.openWin) { if (this.openWin.offset == null) this.openWin.offset = now; this.finalize(this.openWin, now); this.openWin = null; }
   }
   finalize(ev, now) {
     if (!Number.isFinite(ev.responseWindowClosedAt)) ev.responseWindowClosedAt = now;
+    if (!Number.isFinite(ev.offset) || !Number.isFinite(ev.onset) || now < ev.onset) ev.technicalReason ||= 'incomplete_timing';
+    ev.state = ev.technicalReason ? 'technical_invalid' : 'completed';
+    if (ev.modality==='auditory' && !Number.isFinite(ev.onset)) { ev.outcome='technical_invalid'; return; }
     if (!ev.responded) {
       ev.outcome = ev.kind === 'cue' ? 'cue_ok' : (ev.isGo ? 'miss' : 'cr');
       if (this.phase === 'practice' && ev.kind === 'probe') { this.showFeedback(ev.outcome); }
@@ -1343,7 +2277,10 @@ class Runner {
   }
   markInterrupted(ev, at) {
     if (!ev) return;
-    if (ev.offset === null) ev.offset = at;
+    ev.audioTiming?.cancel?.();
+    if (ev.audioTiming) ev.audioTiming.cancelled=true;
+    ev.state = Number.isFinite(ev.softwareOnset) ? 'interrupted' : 'not_presented';
+    ev.technicalReason ||= this.pauseReason || 'interrupted';
     ev.responseWindowClosedAt = at;
     ev.interrupted = true;
     ev.interruptedAt = at;
@@ -1355,15 +2292,35 @@ class Runner {
       const paired = i >= 0 ? this.events[i + 1] : null;
       if (paired && paired.kind === 'probe' && paired.pairType === ev.pairType) {
         paired.interrupted = true;
+        paired.state = 'not_presented';
+        paired.technicalReason = 'cue_interrupted';
         paired.interruptedAt = at;
         paired.outcome = 'interrupted';
       }
     }
   }
-  handleResponse(key, ts) {
-    if (this.paused || this.finished) return;
-    const ev = this.openWin;
-    if (!ev) {
+  responseTrialAt(ts) {
+    const current=this.openWin;
+    if (!current || this.paused || this.finished) return null;
+    for (let ev=current; ev && ev.segment===current.segment; ev=ev.previous) {
+      const anchor=Number.isFinite(ev.onset)?ev.onset:ev.softwareOnset;
+      if (ev.interrupted || !Number.isFinite(anchor) || ts<anchor) continue;
+      if (ev===current || Number.isFinite(ev.responseWindowClosedAt)) {
+        return Number.isFinite(ev.responseWindowClosedAt)&&ts>=ev.responseWindowClosedAt?null:ev;
+      }
+    }
+    return null;
+  }
+  recordResponse(event, key) {
+    let target=null;
+    return Data.input(this.acquisition,event,ts=>{
+      target=this.responseTrialAt(ts);
+      return target || this.openWin;
+    },ts=>this.handleResponse(key,ts,target));
+  }
+  handleResponse(key, ts, ev=this.responseTrialAt(ts)) {
+    if (this.paused || this.finished) return 'window_outside';
+    if (!this.openWin) {
       /* 窗口外反应：以最后呈现刺激的消失时刻为参考基准；线索后的窗口外反应按标准 AX 语义归为 premature */
       let last = null;
       for (let i = this.events.length - 1; i >= 0; i--) { if (this.events[i].onset !== null) { last = this.events[i]; break; } }
@@ -1372,14 +2329,22 @@ class Runner {
       this.events.push({ kind: 'extra', stim: '', isGo: false, role: 'extra', pairType: '-', phase: this.phase, block: this.curBlock,
                          responded: true, responsePerfMs: ts, referencePerfMs: ref, rt: ref !== null ? ts - ref : null, outcome: extraOutcome, key, onset: null, offset: null, early: false, isi: 0 });
       if (this.phase === 'practice') { this.showFeedback(extraOutcome); }
-      return;
+      return extraOutcome === 'premature' ? 'outside_after_cue' : 'window_outside';
     }
-    if (ev.responded) return;
-    ev.responded = true; ev.key = key; ev.responsePerfMs = ts; ev.rt = ts - ev.onset;
+    if (!ev) return ts<(this.openWin.onset??this.openWin.softwareOnset)?'negative_rt':'window_outside';
+    if (!Number.isFinite(ev.onset)) return 'audio_response_unscored';
+    if (ev.responded) {
+      if (!Number.isFinite(ev.responsePerfMs) || ts>=ev.responsePerfMs) return 'duplicate';
+      const replaced=this.acquisition.inputs.find(input=>input.trial_id===ev.id &&
+        input.event_time_perf_ms===ev.responsePerfMs && ['accepted','early_rt','cue_response'].includes(input.event_class));
+      if (replaced) replaced.event_class='superseded_by_earlier_response';
+    }
+    ev.responded = true; ev.early = false; ev.key = key; ev.responsePerfMs = ts; ev.rt = ts - ev.onset;
     if (ev.kind === 'cue') ev.outcome = 'premature';
     else if (ev.rt < 100) { ev.early = true; ev.outcome = ev.isGo ? 'hit' : 'fa'; }
     else ev.outcome = ev.isGo ? 'hit' : 'fa';
     if (this.phase === 'practice') { this.showFeedback(ev.outcome); }
+    return ev.kind === 'cue' ? 'cue_response' : ev.early ? 'early_rt' : 'accepted';
   }
   updateFps(now) {
     if (this._fpsLast === null) { this._fpsLast = now; return; }
@@ -1398,17 +2363,21 @@ class Runner {
   }
   notifyDrift() {
     if (this._driftNotified || this.finished) return;
-    this._driftNotified = true; /* 只告知一次：实验不暂停、不终止，由被试/主试自行决定是否点「中止」结束 */
+    this._driftNotified = true;
     const n = this._driftFrames + this._driftDrops;
     const el = $('#runDriftText');
     if (el) el.textContent = t('drift_text', { n });
     const bar = $('#runDrift');
     if (bar) bar.hidden = false;
-    toast(t('drift_title'), true);
+    this.pause('timing_drift');
   }
   pause(reason) {
     if (this.paused || this.finished) return;
     this.paused = true; this.pauseElapsed = performance.now() - this.base; this.pauseCount++;
+    this.pauseReason = reason || 'manual_pause';
+    Data.stopActive(this.acquisition,this.base+this.pauseElapsed);
+    cancelAnimationFrame(this.rafId);
+    Data.event(this.acquisition, 'pause', this.openWin, this.pauseReason);
     if (this.openWin) {
       const t = performance.now();
       this.markInterrupted(this.openWin, t);
@@ -1417,21 +2386,30 @@ class Runner {
     }
     this.overlayKind = 'pause';
     overlayMode = 'resume';
-    this.showOverlay(t('paused'), reason || t('paused_text'), { cont: t('continue'), restart: false, abort: true }, '');
+    this.showOverlay(t('paused'), reason === 'timing_drift' ? t('drift_text', {n:this._driftFrames + this._driftDrops}) : t('paused_text'), { cont: t('continue'), restart: false, abort: true }, '');
   }
   resume() {
+    if (!this.paused || this.finished || document.hidden) return;
+    this.segment++;
+    this._driftNotified=false; this._driftFrames=0; this._driftDrops=0;
+    Data.event(this.acquisition, 'resume', null, this.overlayKind);
     this.paused = false;
-    this.base = performance.now() - this.pauseElapsed;
+    const now=performance.now();
+    this.base = now - this.pauseElapsed;
+    Data.startActive(this.acquisition,this.phase,now);
     this.overlayKind = null;
+    timing.cadence.reset();
     timing.lastFrame = null; /* 暂停恢复后重新开始帧采样，避免混入暂停间隙 */
     this._fpsLast = null;
     hideOverlay();
     this.rafId = requestAnimationFrame(this.tick.bind(this));
   }
   pauseForBreak(nextBlock1) {
+    Data.event(this.acquisition, 'break', this.openWin, 'block_boundary');
     this.paused = true; this.pauseElapsed = performance.now() - this.base;
+    Data.stopActive(this.acquisition,this.base+this.pauseElapsed);
     if (this.openWin) { const t = performance.now(); this.openWin.responseWindowClosedAt = t; this.finalize(this.openWin, t); this.openWin = null; } /* 块间休息只关闭响应窗口；保留刺激实际软件消失时刻 */
-    const m = computeMetrics(this.cfg, this.events.filter(e => e.phase === 'test'), false);
+    const m = computeMetrics(this.cfg, this.events.filter(e => e.phase === 'test'), false, true);
     const b = m.blocks.find(x => x.block === nextBlock1 - 2);
     let stats = '';
     if (b) {
@@ -1447,7 +2425,15 @@ class Runner {
       { cont: t('continue_block'), restart: false, abort: true }, stats);
   }
   finish(aborted) {
+    if (this.finished && !(aborted && this.phase==='practice' && this.overlayKind==='startTest')) return;
+    this.overlayKind=null;
     this.finished = true; this.aborted = aborted || this.aborted;
+    Data.stopActive(this.acquisition);
+    cancelAnimationFrame(this.rafId);
+    if (this.aborted) {
+      this.pauseReason ||= 'user_abort';
+      Data.event(this.acquisition, 'interruption', this.openWin, 'user_abort');
+    }
     /* 手动中止时当前未完成试次标记为 interrupted，不伪装成正常漏报/正确拒绝；
        自然完成时则按原规则结算（通常 close action 已先清空 openWin）。 */
     if (this.openWin) {
@@ -1459,14 +2445,16 @@ class Runner {
     if (this.aborted) {
       const t = performance.now();
       for (const ev of this.events) {
-        if (ev.phase !== this.phase || ev.interrupted) continue;
-        if (ev.onset === null) { ev.interrupted = true; ev.interruptedAt = t; ev.outcome = 'interrupted'; }
+        if (ev.kind !== 'extra' && ev.state === 'planned') {
+          ev.state = 'not_presented'; ev.technicalReason = 'user_abort';
+          ev.interrupted = true; ev.interruptedAt = t; ev.outcome = 'interrupted';
+        }
       }
     }
     hideOverlay();
     const evs = this.events.filter(e => e.phase === this.phase);
-    if (this.phase === 'practice') {
-      const m = computeMetrics(this.cfg, evs, false);
+    if (this.phase === 'practice' && !this.aborted) {
+      const m = computeMetrics(this.cfg, evs, false, true);
       const stats = '<div class="ov-stats">'
         + '<div class="ov-stat"><b>' + fmt(m.hitRate) + '%</b><span>Hit rate</span></div>'
         + '<div class="ov-stat"><b>' + fmt(m.missRate) + '%</b><span>Omission</span></div>'
@@ -1475,12 +2463,12 @@ class Runner {
       this.overlayKind = 'startTest';
       this.showOverlay(t('practice_end'), t('practice_end_text'), { cont: t('start_test'), restart: true, abort: true }, stats);
     } else {
-      const m = computeMetrics(this.cfg, evs, this.aborted);
+      const m = computeMetrics(this.cfg,this.phase==='test'?evs:[],this.aborted,false,this.acquisition.inputs);
       m.durationMs = performance.now() - this.phaseStart;
       timing.sessionEnd = performance.now();
       m.timingQuality = computeTimingQuality(this.cfg, evs);
       this.sessionSummary = m;
-      renderReport(this.cfg, this.meta, m, evs);
+      renderReport(this.cfg, this.meta, m, this.phase === 'test' ? evs : []);
       showView('report');
     }
   }
@@ -1529,16 +2517,19 @@ class Runner {
    计时质量采集：帧间隔采样 / 主线程长任务 / 失焦 / 音频延迟
    ===================================================================== */
 const timing = {
-  frameDeltas: [], frameTimestamps: [], lastFrame: null,
+  frameDeltas: [], frameTimestamps: [], frames: [], lastFrame: null, cadence:Data.cadence(),
   longTasks: [], visibilityLoss: 0, longTaskSupported: false,
   sessionStart: null, sessionEnd: null,
   reset() {
-    this.frameDeltas = []; this.frameTimestamps = []; this.lastFrame = null;
-    this.longTasks = []; this.visibilityLoss = 0;
+    this.frameDeltas = []; this.frameTimestamps = []; this.frames = []; this.lastFrame = null;
+    this.longTasks = []; this.visibilityLoss = 0; this.cadence=Data.cadence();
     this.sessionStart = null; this.sessionEnd = null;
   },
-  collectFrame(now) {
+  collectFrame(now, trial, phase) {
     this.frameTimestamps.push(now);
+    const delta = this.lastFrame === null ? null : now - this.lastFrame;
+    this.frames.push({trial_id:trial?.id, phase, block:trial?.block, event_time_perf_ms:now, frame_delta_raw_ms:delta});
+    if (trial && delta > 25) trial.longFrameCount = (trial.longFrameCount || 0) + 1;
     if (this.lastFrame !== null) {
       const d = now - this.lastFrame;
       if (d > 0) this.frameDeltas.push(d); /* 暂停恢复时 lastFrame 会清空；其余长间隔保留用于质量审计 */
@@ -1554,8 +2545,9 @@ function setupTiming() {
         if (e.entryType === 'longtask') timing.longTasks.push({ start: e.startTime, end: e.startTime + e.duration });
       }
     });
-    obs.observe({ entryTypes: ['longtask'] });
-    timing.longTaskSupported = true;
+    if (PerformanceObserver.supportedEntryTypes?.includes('longtask')) {
+      obs.observe({ entryTypes: ['longtask'] }); timing.longTaskSupported = true;
+    }
   } catch (e) { /* 不支持长任务 API 时静默 */ }
 }
 function getAudioLatencyMs() {
@@ -1581,7 +2573,7 @@ function computeTimingQuality(cfg, evs) {
   const med = median(deltas);
   const rate = med ? 1000 / med : null;
   const p95 = percentile(deltas, 0.95);
-  const maxGap = deltas.length ? Math.max.apply(null, deltas) : null;
+  const maxGap = deltas.length ? deltas.reduce((a,b)=>Math.max(a,b),0) : null;
   const gapThreshold = med ? med * 1.5 : null;
   const frameGapCount = gapThreshold ? deltas.filter(d => d > gapThreshold).length : 0;
   const tasks = timing.longTasks.filter(lt =>
@@ -1592,9 +2584,9 @@ function computeTimingQuality(cfg, evs) {
   const meanShown = shownArr.length ? mean(shownArr) : null;
   const tolerance = med ? med * 1.5 : 25;
   const shortTrials = completed.filter(e => {
-    const isAudio=cfg.paradigm==='iva-av' && e.modality==='auditory';
-    const shown=isAudio?(e.audioTiming && e.audioTiming.audioDurationMs):(e.offset-e.onset);
-    const planned=isAudio?(cfg.audioDur||500):(e.dur||cfg.dur);
+    if (e.modality==='auditory') return false;
+    const shown=e.offset-e.softwareOnset;
+    const planned=e.dur||cfg.dur;
     return Number.isFinite(shown) && shown < Math.max(0, planned - tolerance);
   }).length;
   const modalityQuality = {};
@@ -1645,16 +2637,22 @@ async function decodeIvaAudio() {
 }
 function playIvaAudio(digit) {
   try {
-    if (!actx || !ivaAudioBuffers) return {error:'audio_not_ready'};
+    if (!actx || !ivaAudioBuffers || actx.state !== 'running') return {error:'audio_not_ready'};
     const source=actx.createBufferSource(); source.buffer=ivaAudioBuffers[digit==='1'?'one':'two']; source.connect(actx.destination);
-    const when=actx.currentTime + 0.015;
+    const commandAt=performance.now(), when=actx.currentTime+0.015;
     let estimatedOnsetPerfMs=null, mapping='unavailable';
-    if (typeof actx.getOutputTimestamp==='function') {
-      const ts=actx.getOutputTimestamp();
-      if (ts && Number.isFinite(ts.performanceTime) && Number.isFinite(ts.contextTime)) { estimatedOnsetPerfMs=ts.performanceTime+(when-ts.contextTime)*1000; mapping='AudioContext.getOutputTimestamp'; }
-    }
+    try {
+      const ts=actx.getOutputTimestamp?.();
+      if (ts && Number.isFinite(ts.performanceTime) && ts.performanceTime>0 &&
+          ts.performanceTime<=commandAt && commandAt-ts.performanceTime<=250 && Number.isFinite(ts.contextTime) && ts.contextTime>=0 && ts.contextTime<=when) {
+        const output=ts.performanceTime+(when-ts.contextTime)*1000;
+        if (Number.isFinite(output) && output>=commandAt) {
+          estimatedOnsetPerfMs=output; mapping='AudioContext.getOutputTimestamp';
+        }
+      }
+    } catch { /* Playback can proceed even if the browser cannot map the clock. */ }
     source.start(when);
-    return {scheduledContextTime:when, estimatedOnsetPerfMs, audioDurationMs:source.buffer.duration*1000, mapping, baseLatencyMs:typeof actx.baseLatency==='number'?actx.baseLatency*1000:null, outputLatencyMs:typeof actx.outputLatency==='number'?actx.outputLatency*1000:null};
+    return {cancel:()=>{try {source.stop();} catch {}},scheduledContextTime:when, estimatedOnsetPerfMs, audioDurationMs:source.buffer.duration*1000, mapping, baseLatencyMs:typeof actx.baseLatency==='number'?actx.baseLatency*1000:null, outputLatencyMs:typeof actx.outputLatency==='number'?actx.outputLatency*1000:null};
   } catch(e) { return {error:String(e && e.message || e)}; }
 }
 
@@ -1818,29 +2816,27 @@ function drawHist(canvas, rtArr) {
 }
 
 /* ---------- 报告组装 ---------- */
-function card(label, value, sub, tone) {
-  return '<div class="card' + (tone ? ' tone-' + tone : '') + '"><b>' + value + (sub ? '<small> ' + sub + '</small>' : '') + '</b><span>' + label + '</span></div>';
-}
 function computeDataQuality(cfg, evs, m) {
-  const main=evs.filter(e=>e.phase==='test');
+  const main=evs.filter(e=>e.phase==='test' && e.kind!=='extra');
   const expected=cfg.paradigm==='cpt-ax'?cfg.trials*2:cfg.trials;
-  const interrupted=main.filter(e=>e.interrupted).length;
-  const completed=main.filter(e=>!e.interrupted && Number.isFinite(e.onset)).length;
-  const extra=main.filter(e=>e.kind==='extra').length;
+  const interrupted=main.filter(e=>e.state==='interrupted').length;
+  const notPresented=main.filter(e=>e.state==='not_presented').length;
+  const technicalInvalid=main.filter(e=>e.state==='technical_invalid').length;
+  const completed=main.filter(e=>['completed','technical_invalid'].includes(Data.state(e))).length;
+  const extra=evs.filter(e=>e.phase==='test' && e.kind==='extra').length;
   const early=main.filter(e=>e.early || e.outcome==='premature').length;
-  const missingOnset=main.filter(e=>e.kind!=='extra' && !Number.isFinite(e.onset)).length;
-  const omissions=main.filter(e=>e.outcome==='miss').length, commissions=main.filter(e=>e.outcome==='fa').length;
+  const missingOnset=main.filter(e=>!Number.isFinite(e.softwareOnset)).length;
+  const omissions=m.misses, commissions=m.fas;
   const audio=main.filter(e=>e.modality==='auditory');
-  const audioUnmapped=audio.filter(e=>!e.audioTiming || !Number.isFinite(e.audioTiming.estimatedOnsetPerfMs)).length;
+  const audioUnmapped=audio.filter(e=>Number.isFinite(e.softwareOnset) && !Number.isFinite(e.audioTiming?.estimatedOnsetPerfMs)).length;
   const modalityCounts={visual:main.filter(e=>e.modality==='visual').length,auditory:audio.length};
   const warnings=[];
   if(interrupted) warnings.push(`${interrupted} interrupted records`);
-  if(extra) warnings.push(`${extra} extra responses`);
-  if(early) warnings.push(`${early} premature/early responses`);
+  if (technicalInvalid) warnings.push(`${technicalInvalid} technical exclusions`);
   if(missingOnset) warnings.push(`${missingOnset} records without software onset`);
   if(audioUnmapped) warnings.push(`${audioUnmapped} auditory onsets without output timestamp mapping`);
-  if(runner && runner.aborted) warnings.push('session aborted');
-  return {expectedRecords:expected, observedRecords:main.length, completedRecords:completed, interruptedRecords:interrupted, extraResponses:extra, omissions, commissions, earlyOrPrematureResponses:early, missingOnsetRecords:missingOnset, modalityCounts, auditoryTimestampUnmapped:audioUnmapped, completionPercent:expected?+(completed/expected*100).toFixed(2):null, warnings};
+  if(m.aborted) warnings.push('session aborted');
+  return {expectedRecords:expected, observedRecords:main.length, completedRecords:completed, interruptedRecords:interrupted,notPresented,technicalInvalid, extraResponses:extra, omissions, commissions, earlyOrPrematureResponses:early, missingOnsetRecords:missingOnset, modalityCounts, auditoryTimestampUnmapped:audioUnmapped, completionPercent:expected?+(completed/expected*100).toFixed(2):null, warnings};
 }
 function renderDataQuality(cfg, evs, m) {
   const q=computeDataQuality(cfg,evs,m);
@@ -1851,6 +2847,8 @@ function renderDataQuality(cfg, evs, m) {
   const cells=[
     ['Completed / 完成',q.completedRecords+'/'+q.expectedRecords+' · '+fmt(q.completionPercent,1)+'%'],
     ['Interrupted / 中断',q.interruptedRecords],
+    ['未呈现 / Not presented',q.notPresented],
+    ['技术排除 / Technical exclusions',q.technicalInvalid],
     ['Extra responses / 窗口外反应',q.extraResponses],
     ['Omission / Commission · 漏答 / 误报',q.omissions+' / '+q.commissions],
     ['Premature / 过早反应',q.earlyOrPrematureResponses],
@@ -1893,62 +2891,58 @@ function renderProtocolAudit(cfg, meta) {
 function renderTrialAudit(evs) {
   const body = $('#reportTrialRows');
   if (!body) return;
-  const trials = evs.filter(e => e.phase === 'test' && (e.kind === 'probe' || e.kind === 'extra'));
-  const outcomeLabel = {hit:'Hit / 正确',miss:'Omission / 漏答',fa:'Commission / 误报',cr:'Correct rejection / 正确拒绝',extra:'Extra / 窗口外',premature:'Premature / 过早',interrupted:'Interrupted / 中断'};
+  const trials = evs.filter(e=>e.kind!=='extra');
+  const outcomeLabel = {not_presented:'Not presented / 未呈现',technical_invalid:'Technical exclusion / 技术排除',hit:'Hit / 正确',miss:'Omission / 漏答',fa:'Commission / 误报',cr:'Correct rejection / 正确拒绝',extra:'Extra / 窗口外',premature:'Premature / 过早',interrupted:'Interrupted / 中断'};
   body.innerHTML = trials.map((e,i) => {
-    const outcome = e.interrupted ? outcomeLabel.interrupted : (outcomeLabel[e.outcome] || e.outcome || '—');
-    const phase = e.block ? ('Block '+e.block) : 'Test';
+    const outcome = outcomeLabel[e.state] || outcomeLabel[e.outcome] || e.outcome || '—';
+    const phase = e.phase==='practice'?'Practice '+e.attempt:'Block '+(e.block+1);
     const cls = e.isGo ? 'Go' : 'No-Go';
     const onset = Number.isFinite(e.onset) ? fmtInt(e.onset)+' ms' : '—';
     const rt = Number.isFinite(e.rt) ? fmtInt(e.rt)+' ms' : '—';
     return '<tr><td class="num">'+(i+1)+'</td><td>'+reportEsc(phase)+'</td><td>'+reportEsc(e.stim)+'</td><td>'+reportEsc(e.modality || 'Visual')+'</td><td>'+cls+'</td><td class="num">'+onset+'</td><td class="num">'+rt+'</td><td>'+reportEsc(outcome)+'</td><td>'+reportEsc(e.key || '—')+'</td></tr>';
   }).join('');
-  $('#reportTrialNote').textContent = trials.length+' test-phase records. Practice trials are excluded. / 共 '+trials.length+' 条正式阶段记录；练习试次不纳入此表。';
+  $('#reportTrialNote').textContent = trials.length+' records / 条记录';
 }
 
 function renderReport(cfg, meta, m, evs) {
-  // Remove accidental standalone escaped-newline text nodes from prior mobile WebView renders.
-  const reportView=$('#view-report');
-  if(reportView) Array.from(reportView.childNodes).forEach(n=>{if(n.nodeType===Node.TEXT_NODE && /^\\n$/.test(n.textContent.trim())) n.remove();});
-  const partial = $('#partialNotice');
-  if (partial) {
-    partial.hidden = !m.aborted;
-    if (m.aborted) {
-      const completed = evs.filter(e => e.kind === 'probe' && !e.interrupted && e.onset !== null).length;
-      partial.textContent = '提前结束 / Ended early · 已完成试次 / Completed trials: ' + completed + ' / ' + cfg.trials;
-    }
-  }
-  $('#repMeta').textContent = (meta.subject || '—') + (meta.sex ? ' · ' + meta.sex : '') + (meta.age ? ' · ' + meta.age + 'y' : '')
-    + ' · ' + paradigmLabel(cfg) + ' · ' + meta.date
-    + (m.durationMs ? ' · ' + fmtDuration(m.durationMs) : '')
-    + (cfg.paradigm==='iva-av' ? ' · Visual/Auditory mixed' : '')
-    + (m.aborted ? ' · 提前结束 / Partial' : '');
-  $('#repCards').innerHTML = [
-    card('Omission', fmt(m.missRate) + '%', m.misses + '/' + m.nGo, null),
-    card('Commission', fmt(m.faRate) + '%', m.fas + '/' + m.nNogo, null),
-    card('Hit rate', fmt(m.hitRate) + '%', null, null),
-    card('CR rate', fmt(m.crRate) + '%', null, null),
-    card('Hit RT (excl. early)', fmtInt(m.rtMean) + ' ms', 'mean', null),
-    card('RT SD (excl. early)', fmtInt(m.rtSD) + ' ms', null, null),
-    card('RT CV (excl. early)', fmt(m.rtCV) + '%', 'SD/mean', null),
-    card('RT median (excl. early)', fmtInt(m.rtMed) + ' ms', null, null),
-    card("d'", fmt(m.dPrime, 2), null, null),
-    card('β', fmt(m.beta, 2), 'c=' + fmt(m.c, 2), null),
-    card('Premature', m.prem, '<100ms', 'warn'),
-    card('Accuracy', fmt(m.totAcc) + '%', null, null)
-  ].join('');
-  const rtArr = evs.filter(e => e.kind === 'probe' && e.outcome === 'hit' && !e.early && e.rt >= 0).map(e => e.rt);
-  requestAnimationFrame(() => {
-    drawBlockRT($('#chartRt'), m.blocks);
-    drawBlockErr($('#chartErr'), m.blocks);
-    drawHist($('#chartHist'), rtArr);
+  const quality=Csv.quality([...runner.history,...runner.events],m.metrics,runner.acquisition,cfg.paradigm==='cpt-ax'?cfg.trials*2:cfg.trials,'test');
+  m.quality=quality;
+  renderTimingQuality(m.timingQuality);
+  renderDataQuality(cfg,evs,m);
+  renderProtocolAudit(cfg,meta);
+  renderTrialAudit([...runner.history,...runner.events]);
+  const ids=['omission_rate','commission_rate','d_prime','rt_median','rt_sd','rt_time_slope'];
+  const core=ids.map(id=>m.metrics.find(r=>r.metric_id===id&&r.condition_type==='overall')||
+    Stats.metric(id,null,'ms/min',0));
+  const hits=evs.filter(e=>e.kind==='probe'&&Data.eligible(e)&&cptRt(e)!==null&&Number.isFinite(e.activeOnsetMs));
+  const points=hits.map(e=>[e.activeOnsetMs/1000,cptRt(e)]);
+  const firstInWindow=points.map(([time],i)=>{
+    let j=i;
+    while (j>0 && points[j-1][0]>=time-30 && hits[j-1].segment===hits[i].segment) j--;
+    return j;
   });
-  renderTimingQuality(m.timingQuality, m);
-  renderDataQuality(cfg, evs, m);
-  renderProtocolAudit(cfg, meta);
-  renderTrialAudit(evs);
+  const line=points.map(([time],i)=>[time,Stats.dist(points.slice(firstInWindow[i],i+1).map(p=>p[1])).median,i>0&&hits[i-1].segment!==hits[i].segment]);
+  showView('report');
+  Report.render($('#view-report .research-report'),{
+    metrics:m.metrics,core,quality,partial:m.aborted,
+    statusReason:[m.aborted?'partial_session':null,
+      quality.records.technical_invalid||quality.records.interrupted?'excluded_technical_trials':null].filter(Boolean).join('|')||null,
+    metadata:(meta.subject||'P01')+' · '+cfg.paradigm+' · CPT v2.6.12-data · '+runner.acquisition.started+' · '+runner.acquisition.fingerprint+' · '+runner.acquisition.id,
+    plot:{zh:'命中反应时与滚动中位数（30 秒）',en:'Hit RT and 30 s rolling median',xUnit:'active s',yUnit:'ms',n:points.length,points,line},
+    secondaryPlots:[{zh:'命中反应时经验累积分布',en:'Hit RT empirical distribution',xUnit:'ms',yUnit:'%',yMax:100,
+      n:m.rtArr.length,points:[...m.rtArr].sort((a,b)=>a-b).map((v,i)=>[v,100*(i+1)/m.rtArr.length])}]
+  });
+  const redraw=()=>{
+    if (!$('#view-report').classList.contains('active')) return;
+    document.querySelector('.research-report')._redraw?.();
+    if ($('#chartHist').getBoundingClientRect().width>0) {
+      drawHist($('#chartHist'),m.rtArr); drawBlockRT($('#chartRt'),m.blocks); drawBlockErr($('#chartErr'),m.blocks);
+    }
+  };
+  $('#view-report')._redraw=redraw;
+  $('#view-report .research-audit').ontoggle=redraw;
 }
-function renderTimingQuality(tq, m) {
+function renderTimingQuality(tq) {
   const panel = $('#timingPanel');
   if (!panel || !tq) { if (panel) panel.hidden = true; return; }
   const issues = [];
@@ -1959,7 +2953,6 @@ function renderTimingQuality(tq, m) {
   if (tq.longTaskSupported && tq.longTasks) issues.push(tq.longTasks + ' main-thread long tasks / 次主线程长任务' + (tq.longTaskAffectedTrials ? '（影响 ' + tq.longTaskAffectedTrials + ' 试次）' : ''));
   if (tq.visibilityLoss) issues.push(tq.visibilityLoss + ' visibility losses / 次页面失焦');
   if (tq.interruptedTrials) issues.push(tq.interruptedTrials + ' interrupted trials (excluded) / 个中断试次（已排除统计）');
-  if (m.missRate !== null && m.missRate > 10) issues.push('Omission rate / 漏答率 ' + fmt(m.missRate) + '%');
   const status = issues.length ? 'warn' : 'ok';
   $('#tqBadge').textContent = status === 'ok' ? 'No major issue / 未见明显异常' : 'Review / 需复核';
   $('#tqBadge').className = 'tq-badge ' + status;
@@ -1970,7 +2963,7 @@ function renderTimingQuality(tq, m) {
     ['Long intervals / 长帧间隔', tq.frameGapCount],
     ['Frame samples / 帧样本', tq.frameSamples]
   ];
-  if (tq.modalityQuality && Object.keys(tq.modalityQuality).length) Object.keys(tq.modalityQuality).forEach(k=>{const q=tq.modalityQuality[k];cells.push([(k==='visual'?'Visual / 视觉':'Auditory / 听觉')+' duration mean / 平均呈现时长',fmt(q.meanShownMs,1)+' ms · Planned / 计划 '+q.plannedMs+' ms · n='+q.n]);});
+  if (tq.modalityQuality && Object.keys(tq.modalityQuality).length) Object.keys(tq.modalityQuality).forEach(k=>{const q=tq.modalityQuality[k];cells.push([(k==='visual'?'Visual / 视觉':'Auditory / 听觉')+(k==='auditory'?' buffer / 缓冲区':' duration / 呈现时长'),fmt(q.meanShownMs,1)+' ms · '+(k==='auditory'?'Slot / 调度槽位 ':'Planned / 计划 ')+q.plannedMs+' ms · n='+q.n]);});
   else cells.push(['Mean presentation / 平均呈现时长', (tq.shownMeanMs !== null ? fmt(tq.shownMeanMs,1)+' ms' : '—')+' · Planned / 计划 '+fmtInt(tq.plannedDurMs)+' ms']);
   $('#tqMetrics').innerHTML=cells.map(([k,v])=>'<div class="tq-cell"><span>'+k+'</span><b>'+v+'</b></div>').join('');
   $('#tqNote').textContent = status === 'ok'
@@ -1985,7 +2978,6 @@ function renderTimingQuality(tq, m) {
   if (!tq.longTaskSupported) warns.push('Long Tasks API is not supported by this browser. / 当前浏览器不支持 Long Tasks API。');
   if (tq.visibilityLoss) warns.push(tq.visibilityLoss + ' visibility losses; affected trials were interrupted when the page lost focus. / 次页面失焦，受影响试次已标记中断。');
   if (tq.interruptedTrials) warns.push(tq.interruptedTrials + ' incomplete trials marked interrupted and excluded from ordinary miss / correct-rejection counts. / 个未完成试次已标记为中断。');
-  if (m.missRate !== null && m.missRate > 10) warns.push('Omission rate is ' + fmt(m.missRate) + '%. Check task instructions and difficulty. / 漏答率偏高，请检查指导语和任务难度。');
   const w = $('#tqWarn');
   if (warns.length) { w.innerHTML = '<b>Review / 复核：</b>' + warns.join('<br>'); w.hidden = false; }
   else w.hidden = true;
@@ -2123,7 +3115,7 @@ function fileBase(cfg, meta) {
   return 'CPT_' + (meta.subject || 'subj') + '_' + cfg.paradigm + '_' + meta.date.replace(/[: ]/g, '-');
 }
 function doExportCSV(cfg, meta, evs) {
-  download(fileBase(cfg, meta) + '_逐试次.csv', buildCSV(cfg, meta, evs), 'text/csv;charset=utf-8');
+  download(fileBase(cfg, meta) + '_'+runner.acquisition.id+'.csv',buildCSV(cfg,meta,evs,runner.acquisition,runner.sessionSummary),'text/csv;charset=utf-8');
 }
 
 /* ---------- 事件绑定与初始化 ---------- */
@@ -2162,14 +3154,52 @@ function init() {
     showView('instruct');
   });
   /* 指导语页 */
-  $('#btnBackSetup').addEventListener('click', () => showView('setup'));
+  let previewGeneration=0;
+  const previewTimers=[], previewVoices=[];
+  function cancelPreview() {
+    previewGeneration++;
+    for (const timer of previewTimers.splice(0)) clearTimeout(timer);
+    for (const voice of previewVoices.splice(0)) voice.cancel?.();
+  }
+  $('#btnBackSetup').addEventListener('click', () => { cancelPreview(); showView('setup'); });
   $('#btnIvaAudioTest').addEventListener('click', async () => {
-    const status=$('#ivaAudioStatus');
-    try { await decodeIvaAudio(); status.textContent='正在播放 / Playing'; playIvaAudio('1'); setTimeout(()=>playIvaAudio('2'),750); setTimeout(()=>{status.textContent='试听完成 / Test complete';},1500); }
-    catch(e) { status.textContent='音频不可用 / Audio unavailable'; toast('无法初始化音频，请检查浏览器权限 / Could not initialize audio',true); }
+    cancelPreview();
+    const generation=previewGeneration, status=$('#ivaAudioStatus');
+    try {
+      await decodeIvaAudio();
+      if (generation!==previewGeneration) return;
+      status.textContent='正在播放 / Playing';
+      previewVoices.push(playIvaAudio('1'));
+      previewTimers.push(setTimeout(()=>previewVoices.push(playIvaAudio('2')),750));
+      previewTimers.push(setTimeout(()=>{status.textContent='试听完成 / Test complete';},1500));
+    } catch {
+      if (generation!==previewGeneration) return;
+      status.textContent='音频不可用 / Audio unavailable';
+      toast('无法初始化音频，请检查浏览器权限 / Could not initialize audio',true);
+    }
   });
-  $('#btnSkipPractice').addEventListener('click', async () => { const c=readCfg(); if(c.paradigm==='iva-av') { try { await decodeIvaAudio(); } catch(e) { toast('请允许音频播放后重试 / Audio unavailable',true); return; } } runner = new Runner(c, readMeta()); runner.start('test'); });
-  $('#btnStartPractice').addEventListener('click', async () => { const c=readCfg(); if(c.paradigm==='iva-av') { try { await decodeIvaAudio(); } catch(e) { toast('请允许音频播放后重试 / Audio unavailable',true); return; } } runner = new Runner(c, readMeta()); runner.start('practice'); });
+  let startingRun=false;
+  async function startRun(phase) {
+    if (startingRun || !$('#view-instruct').classList.contains('active')) return;
+    startingRun=true;
+    cancelPreview();
+    const controls=['#btnStartPractice','#btnSkipPractice','#btnBackSetup','#btnIvaAudioTest'].map(id=>$(id));
+    controls.forEach(el=>{el.disabled=true;});
+    try {
+      const cfg=readCfg();
+      if (cfg.paradigm==='iva-av') {
+        try { await decodeIvaAudio(); }
+        catch (e) { toast('请允许音频播放后重试 / Audio unavailable',true); return; }
+      }
+      runner=new Runner(cfg,readMeta());
+      runner.start(phase);
+    } finally {
+      startingRun=false;
+      controls.forEach(el=>{el.disabled=false;});
+    }
+  }
+  $('#btnSkipPractice').addEventListener('click',()=>startRun('test'));
+  $('#btnStartPractice').addEventListener('click',()=>startRun('practice'));
   /* 运行页 */
   $('#btnFullscreen').addEventListener('click', () => {
     if (document.fullscreenElement) { if (document.exitFullscreen) document.exitFullscreen(); }
@@ -2179,34 +3209,51 @@ function init() {
   $('#btnAbort').addEventListener('click', doAbort);
   $('#btnOvContinue').addEventListener('click', () => {
     if (!runner) return;
-    if (overlayMode === 'startTest') runner.start('test');
+    if (overlayMode === 'startTest' && runner.overlayKind==='startTest') runner.start('test');
     else runner.resume();
   });
-  $('#btnOvRestart').addEventListener('click', () => { if (runner) runner.start('practice'); });
+  $('#btnOvRestart').addEventListener('click', () => { if (runner?.overlayKind==='startTest') runner.start('practice'); });
   $('#btnOvAbort').addEventListener('click', doAbort);
-  $('#runStage').addEventListener('pointerdown', e => { e.preventDefault(); if (runner) runner.handleResponse('touch', performance.now()); });
+  $('#runStage').addEventListener('pointerdown', e => {
+    e.preventDefault();
+    if (runner && !runner.finished) runner.recordResponse(e,'touch');
+  });
   $('#runStage').addEventListener('contextmenu', e => e.preventDefault());
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && $('#licenseModal')?.classList.contains('open')) { closeLicense(); return; }
-    if (e.repeat) return;
     if (!$('#view-run').classList.contains('active')) return;
-    if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (runner) runner.handleResponse('space', performance.now()); }
-    else if (e.key === 'Escape') {
+    if (e.key === ' ' || e.key === 'Enter') {
+      if (e.target.closest?.('button') && (runner?.paused || runner?.finished)) return;
+      e.preventDefault();
+      if (runner && !runner.finished) runner.recordResponse(e,'space');
+    }
+    else if (e.key === 'Escape' && !e.repeat) {
       if (runner && !runner.finished) {
         if (runner.overlayKind === 'break') { toast('块间休息：请点击“继续”按钮 / Break: click Continue'); }
         else { runner.paused ? runner.resume() : runner.pause(); }
       }
     }
   });
+  function pauseForSessionEvent(reason) {
+    if (!runner || runner.paused || runner.finished || !$('#view-run').classList.contains('active')) return;
+    timing.visibilityLoss++;
+    runner.pause(reason);
+  }
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && runner && !runner.paused && !runner.finished && $('#view-run').classList.contains('active')) {
-      if (runner.phase === 'test') timing.visibilityLoss++;
-      runner.pause();
-    }
+    if (document.hidden) pauseForSessionEvent('visibility');
+  });
+  window.addEventListener('blur', () => pauseForSessionEvent('blur'));
+  document.addEventListener('fullscreenchange', () => {
+    if (!runner || runner.finished) return;
+    Data.event(runner.acquisition, 'fullscreenchange', runner.openWin, document.fullscreenElement ? 'enter' : 'exit');
+    if (document.fullscreenElement) runner.enteredFullscreen = true;
+    else if (runner.enteredFullscreen) pauseForSessionEvent('fullscreen_exit');
   });
   /* 报告页 */
-  $('#btnCsv').addEventListener('click', () => { if (runner && runner.sessionSummary) doExportCSV(runner.cfg, runner.meta, runner.events.filter(e => e.phase === 'test')); });
+  $('#btnCsv').addEventListener('click', () => { if (runner && runner.sessionSummary) doExportCSV(runner.cfg, runner.meta, [...runner.history,...runner.events]); });
   $('#btnPrint').addEventListener('click', () => window.print());
+  window.addEventListener('resize',()=>$('#view-report')._redraw?.());
+  window.addEventListener('beforeprint',()=>$('#view-report')._redraw?.());
   $('#btnAgain').addEventListener('click', () => { showView('setup'); });
   $('#btnNew').addEventListener('click', () => {
     $('#fSubId').value = 'P01'; $('#fAge').value = ''; $('#fSex').value = ''; $('#fNote').value = '';
@@ -2218,13 +3265,12 @@ function doAbort() {
   const phase = runner.phase;
   const msg = phase === 'test' ? t('abort_test') : t('abort_practice');
   if (!confirm(msg)) return;
-  if (phase === 'test') { runner.aborted = true; runner.finish(true); }
-  else { runner.finished = true; hideOverlay(); showView('instruct'); }
+  runner.finish(true);
 }
 
 /* ---------- Node 环境导出（用于自动化验证） ---------- */
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { makeEvents, computeMetrics, zInv, buildCSV, estimateSeconds, makeRng, mulberry32, fmtDuration, computeTimingQuality, timing, tierIsis };
+  module.exports = { makeEvents, computeMetrics, zInv, buildCSV, estimateSeconds, makeRng, mulberry32, fmtDuration, computeTimingQuality, computeDataQuality, timing, tierIsis, Data, Stats, Runner };
 } else {
   document.addEventListener('DOMContentLoaded', init);
 }

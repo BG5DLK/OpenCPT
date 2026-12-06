@@ -56,3 +56,11 @@ python3 tests/reference.py --extract samples/*.csv > metrics.csv
 - CPT `audio_response_unscored` 保留无可靠映射的输入时间，听觉 `onset_ms` 和 RT 为空。排除可见 `audio_onset_unmapped`、`following_audio_onset_unmapped`、`audio_slot_overlap`、`preceding_audio_overlap`、`preceding_audio_overlap_unresolved`。`audio_slot_risk` 是计划风险事件；`audio_overlap` 是映射重叠事件。其含义见方法文档。
 - CPT `early_response_sensitivity/at_least_100_ms` 是原分母的单独重计层，`early_rt_n` 保留被忽略的首反应数，`early_recovered_response_n` 为有后续有效反应的试次数。`modality_by_demand` 和 `modality_by_demand_block` 增加计划目标/非目标计数。区块条件值采用一基编号，原始 CPT `block` 列仍为零基。
 - `quality` 行的 `technical_quality` 为 `completed/review/invalid`；`metadata` 行的 `clinical_validation` 为 `unvalidated`。指标性质由指标 ID/分析层确定，估计可用性读 `status` 和 `reason`。`invalid` 或 `not_applicable` 状态下 CSV 可保留计算痕迹供审计。
+
+## 计分版本 2026.12.6
+
+CSV 表头、原列序和 schema `2.0` 保留。输入事件的旧键/值列在本版用来记录 `raw_input_timestamp_ms`，其余原始输入仍可正常读取。有效纪元时间减同一页 timeOrigin，按理由标记；无值或零值回退到处理时刻。未来或不属于本时基的输入保留原始值，归类为 `invalid_timestamp`，标准化时间为空。非主指针或非主键记录为 `ignored_pointer`，均不进入计分。
+
+`slow_rt_*` 用会话正确 RT 的 Type 7 P90 作为描述阈值，只计严格大于 P90 的值。试次位置滞后用 `condition_type=trial_lag`，每个 lag 的 N 为实际配对数。错误序列记录有总数、最长长度、每种长度的频数和开始位置。起点键为类别、区块和原计划一基位置。窗口记录中 `window_coverage_s` 是窗内首末合格软件呈现的时差，名义窗边界仍独立保留。
+
+视听分层新增 `eligible_target_base_rate` 与 `planned_probe_exclusion_rate`，分母分别为有效 probe 和全部计划 probe。排除率包括未呈现。

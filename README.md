@@ -4,11 +4,11 @@ Open CPT 是一个在浏览器里运行的持续性操作测验。它把刺激�
 
 ## 运行
 
-下载并打开 [CPT_revised.html](CPT_revised.html)（v2.6.11-data）。当前版保留 CPT-X、AX、IP 和视听数字模式。打开页面后先确认范式和刺激间隔，再进入练习。默认 CPT-X 正式阶段有 360 个试次，每 60 个试次休息一次。
+下载并打开 [CPT_revised.html](CPT_revised.html)（v2.6.12-data）。当前版保留 CPT-X、AX、IP 和视听数字模式。打开页面后先确认范式和刺激间隔，再进入练习。默认 CPT-X 正式阶段有 360 个试次，每 60 个试次休息一次。
 
 结果页可导出逐试次 CSV。一般先查看命中、遗漏、错报和反应时，再结合所选范式解释 d′ 或条件间差异。提前结束的会话和计时排除也会留在记录中。视听研究还需确认设备的实际音频延迟。
 
-原仓库的 [旧版页面](index.html) 和 [v2.6.8-dev 文件](OpenCPT_v2.6.8-dev.html) 仍可查阅。原引用是 Jiang, X. (2026), *Open CPT: An Open-Source Browser-Based Continuous Performance Test Platform for Experimental Research*。复用时请保留 HTML 的原有署名和 CC BY 4.0 声明。 [原仓库引用](https://doi.org/10.5281/zenodo.24182797) · [HTML 内保留的引用](https://doi.org/10.5281/zenodo.23092731) · [仓库许可证](LICENSE)
+[GitHub Pages 在线入口](https://bg5dlk.github.io/OpenCPT/) 已更新。[v2.6.8-dev 文件](OpenCPT_v2.6.8-dev.html) 仍可查阅。原引用是 Jiang, X. (2026), *Open CPT: An Open-Source Browser-Based Continuous Performance Test Platform for Experimental Research*。复用时请保留 HTML 的原有署名和 CC BY 4.0 声明。 [原仓库引用](https://doi.org/10.5281/zenodo.24182797) · [HTML 内保留的引用](https://doi.org/10.5281/zenodo.23092731) · [仓库许可证](LICENSE)
 
 ## 核对结果
 

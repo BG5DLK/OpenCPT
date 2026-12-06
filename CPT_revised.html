@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="description" content="Open CPT 持续操作任务实验程序；支持 CPT-X、CPT-AX、CPT-IP、视听数字 视觉-听觉任务、完整逐试次数据与浏览器计时质量审计。">
-<title>Open CPT v2.6.11-data · Continuous Performance Task</title>
+<title>Open CPT v2.6.12-data · Continuous Performance Task</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232B4FC4'/%3E%3Cpath d='M9 34h10l6-15 10 28 8-20 5 7h7' fill='none' stroke='white' stroke-width='5' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
 <style>
 /* ========== 基础 ========== */
@@ -632,7 +632,7 @@ html,body{min-height:100%;height:auto;overflow-x:hidden}
 <div>
 <h1>Open CPT <span class="muted" style="font-weight:400">/</span> 持续操作任务</h1>
 <div class="sub">Browser-Based Continuous Performance Task · 浏览器持续操作任务</div>
-<div class="sub">Research tool · 研究工具 · <b>v2.6.11-data</b> · <a href="https://doi.org/10.5281/zenodo.23092731" rel="noopener" style="color:var(--accent);font-weight:650" target="_blank">Project DOI</a></div>
+<div class="sub">Research tool · 研究工具 · <b>v2.6.12-data</b> · <a href="https://doi.org/10.5281/zenodo.23092731" rel="noopener" style="color:var(--accent);font-weight:650" target="_blank">Project DOI</a></div>
 </div></div></div></header>
   <div class="page">
 
@@ -887,7 +887,7 @@ html,body{min-height:100%;height:auto;overflow-x:hidden}
 'use strict';
 /* Pure descriptive statistics and metric records. All rates are proportions. */
 const Stats = (() => {
-  const version = '2026.12.3';
+  const version = '2026.12.6';
   const F = Number.isFinite;
   const avg = xs => xs.length ? xs.reduce((a,b) => a+b,0)/xs.length : null;
   const rate = (k,n) => n > 0 ? k/n : null;
@@ -977,6 +977,8 @@ const Stats = (() => {
       const observed=xs.map(seconds).filter(F);
       const range=bounds || (observed.length?{start:Math.min(...observed),end:Math.max(...observed)}:{});
       out.push(...summarize(xs).map(m=>scope(m,{type,condition,...range})));
+      if (bounds) out.push(metric('window_coverage_s',observed.length?Math.max(...observed)-Math.min(...observed):null,
+        's',observed.length,{type,condition,...range,set:'eligible_observed_onsets'}));
     };
     if (F(plannedCount) && plannedCount>0) {
       const positioned=rows.filter(x=>Number.isInteger(position(x)) && position(x)>=0 && position(x)<plannedCount);
@@ -999,6 +1001,65 @@ const Stats = (() => {
         {set:'block_level_valid',status:'caution',reason:'descriptive_time_trend'}));
     }
     return out;
+  }
+  function dynamics(rows, getRt, runs, comparable=()=>true) {
+    const output=[], chains=[];
+    for (const row of rows) {
+      const chain=chains.at(-1);
+      if (chain && adjacent(chain.at(-1),row)) chain.push(row);
+      else chains.push([row]);
+    }
+    const ordered=rows.map(getRt).filter(F).sort((a,b)=>a-b);
+    const threshold=q(ordered,.9), count=ordered.filter(rt=>rt>threshold).length;
+    const slow={set:'correct_rt',status:ordered.length?'caution':'not_applicable',
+      reason:ordered.length?'within_session_p90':'insufficient_observations'};
+    output.push(metric('slow_rt_threshold_ms',threshold,'ms',ordered.length,slow),
+      metric('slow_rt_n',ordered.length?count:null,'count',ordered.length,{...slow,denominator:ordered.length}),
+      proportion('slow_rt_rate',count,ordered.length,{...slow,ci:false}));
+    for (let lag=1;lag<=5;lag++) {
+      const pairs=[];
+      for (const chain of chains) {
+        for (let i=lag;i<chain.length;i++) {
+          const a=chain[i-lag], b=chain[i], x=getRt(a), y=getRt(b);
+          if (F(x) && F(y) && comparable(a,b)) pairs.push([x,y]);
+        }
+      }
+      const n=pairs.length, mx=avg(pairs.map(p=>p[0])), my=avg(pairs.map(p=>p[1]));
+      const xx=pairs.reduce((sum,[x])=>sum+(x-mx)**2,0), yy=pairs.reduce((sum,[,y])=>sum+(y-my)**2,0);
+      const xy=pairs.reduce((sum,[x,y])=>sum+(x-mx)*(y-my),0);
+      const correlation=n>=3 && xx>0 && yy>0 ? Math.min(1,Math.max(-1,xy/Math.sqrt(xx*yy))) : null;
+      output.push(metric('rt_autocorrelation',correlation,'ratio',n,{type:'trial_lag',condition:lag,set:'eligible_uncompressed_positions',
+        status:correlation===null?'not_applicable':'caution',
+        reason:correlation===null?(n<3?'insufficient_pairs':'constant_pair_series'):'descriptive_dependent_pairs'}));
+    }
+    for (const {key,opportunity,error} of runs) {
+      const lengths=[];
+      let n=0;
+      for (const chain of chains) {
+        let first=null, length=0;
+        function flush() {
+          if (length) lengths.push({first,length});
+          first=null; length=0;
+        }
+        for (const row of chain) {
+          if (!opportunity(row)) continue;
+          n++;
+          if (error(row)) { first ||= row; length++; }
+          else flush();
+        }
+        flush();
+      }
+      const opts={type:'error_sequence',condition:key,set:'eligible_opportunities',denominator:n};
+      output.push(metric('error_run_n',n?lengths.length:null,'count',n,opts),
+        metric('error_run_longest',n?Math.max(0,...lengths.map(r=>r.length)):null,'count',n,opts));
+      for (const [length,items] of groups(lengths,r=>r.length))
+        output.push(metric('error_run_length_n',items.length,'count',lengths.length,
+          {...opts,type:'error_sequence_length',condition:key+'/'+length,denominator:lengths.length}));
+      for (const {first,length} of lengths)
+        output.push(metric('error_run_length',length,'count',length,
+          {...opts,type:'error_sequence_start',condition:[key,first.block,first.ordinal+1].join('/'),denominator:null}));
+    }
+    return output;
   }
   function matched(rows, classify, getRt, isCorrect, condition, nextEligible=()=>true) {
     const comparisons=[], baselines=[];
@@ -1041,7 +1102,7 @@ const Stats = (() => {
     records.push(proportion('error_after_error',clusters,pairs,{set:'adjacent_after_error',ci:false,status:pairs?'caution':undefined,reason:pairs?'dependent_adjacencies':undefined}));
     return records;
   }
-  return {version, avg, rate, q, wilson, dist, metric, scope, proportion, distributions, slope, groups, adjacent, temporal, matched};
+  return {version, avg, rate, q, wilson, dist, metric, scope, proportion, distributions, slope, groups, adjacent, temporal, dynamics, matched};
 })();
 
 /* Long CSV extensions. Keep original columns first for existing importers. */
@@ -1118,6 +1179,21 @@ const Csv = (() => {
 /* Shared report layout. Static labels are localized independently of testing. */
 const Report = (() => {
   const zh={
+    slow_rt_threshold_ms:'慢反应阈值（会话 P90）',
+    slow_rt_n:'慢反应次数',
+    slow_rt_rate:'慢反应比例',
+    trial_lag:'试次滞后',
+    rt_autocorrelation:'反应时间自相关',
+    error_sequence:'错误序列',
+    error_sequence_length:'错误序列长度分布',
+    error_sequence_start:'错误序列起点',
+    error_run_n:'错误序列数',
+    error_run_longest:'最长错误序列',
+    error_run_length:'序列长度',
+    error_run_length_n:'该长度的序列数',
+    window_coverage_s:'观察时长（秒）',
+    eligible_target_base_rate:'有效目标基率',
+    planned_probe_exclusion_rate:'计划试次排除比例',
     ssrt_integration:'SSRT（积分法）', stop_response_probability:'停止试次反应率',
     stop_success_rate:'成功停止率', go_omission_rate:'Go 遗漏率', rt_median:'反应时中位数',
     rt_sd:'反应时标准差', rt_cv:'反应时变异系数', rt_time_slope:'反应时随时间的斜率',
@@ -1133,7 +1209,22 @@ const Report = (() => {
     previous_outcome:'前一试次结果', ssd_planned_mean:'平均计划 SSD',
     ssd_software_mean:'平均软件 SSD', stop_n:'有效停止试次数'
   };
-  const en={ssrt_integration:'SSRT (integration)',stop_response_probability:'Stop response rate',
+  const en={
+    slow_rt_threshold_ms:'Slow RT threshold (session P90)',
+    slow_rt_n:'Slow responses',
+    slow_rt_rate:'Slow response proportion',
+    trial_lag:'Trial lag',
+    rt_autocorrelation:'RT autocorrelation',
+    error_sequence:'Error sequences',
+    error_sequence_length:'Error run lengths',
+    error_sequence_start:'Error run starts',
+    error_run_n:'Error runs',
+    error_run_longest:'Longest error run',
+    error_run_length:'Run length',
+    error_run_length_n:'Runs of this length',
+    window_coverage_s:'Observed onset span (s)',
+    eligible_target_base_rate:'Eligible target base rate',
+    planned_probe_exclusion_rate:'Proportion of planned probes excluded',ssrt_integration:'SSRT (integration)',stop_response_probability:'Stop response rate',
     stop_success_rate:'Successful stopping',go_omission_rate:'Go omissions',rt_median:'Median RT',
     rt_sd:'RT SD',rt_cv:'RT CV',rt_time_slope:'RT slope over time',
     omission_rate:'Omissions',commission_rate:'Commissions',d_prime:'Discriminability d′',
@@ -1212,7 +1303,7 @@ const Report = (() => {
   }
   function metricNature(m) {
     const id=m.metric_id, type=m.condition_type;
-    if (id.endsWith('_slope') || id.startsWith('post_') || id.startsWith('av_') ||
+    if (id==='rt_autocorrelation' || id.startsWith('slow_rt_') || id.endsWith('_slope') || id.startsWith('post_') || id.startsWith('av_') ||
         ['error_after_error','ax_pbi_error','ax_d_prime_context'].includes(id) ||
         ['previous_outcome','response_rt_half','response_rt_quartile','modality','modality_by_demand',
           'early_response_sensitivity','preceding_planned_isi_ms','preceding_software_isi_1s_bin'].includes(type) ||
@@ -1362,20 +1453,27 @@ const Data = (() => {
     clock.segment.event_end_perf_ms=at;
     clock.segment=null;
   }
-  function eventTime(ev, handledAt) {
-    const ts = ev.timeStamp;
-    return finite(ts) && ts > 0 && ts < 1e12 ? ts : handledAt;
+  function inputTime(ev, handledAt) {
+    const raw=finite(ev.timeStamp)?ev.timeStamp:null;
+    if (raw===null || raw===0) return {raw,time:handledAt,reason:'handler_time_fallback'};
+    const epoch=raw>=1e12;
+    const time=epoch?raw-performance.timeOrigin:raw;
+    if (!finite(time) || time<0) return {raw,time:null,reason:'invalid_timestamp_origin'};
+    if (time>handledAt) return {raw,time:null,reason:'future_event_timestamp'};
+    return {raw,time,reason:epoch?'epoch_timestamp_normalized':null};
   }
-  function input(session, ev, trialOrResolver, handler) {
-    const at = performance.now(), ts = eventTime(ev, at);
-    const trial = typeof trialOrResolver === 'function' ? trialOrResolver(ts) : trialOrResolver;
-    const label = ev.repeat ? 'key_repeat' : handler(ts);
+  function input(session, ev, resolveTrial, handler) {
+    const at=performance.now(), {raw,time,reason}=inputTime(ev,at);
+    const trial=typeof resolveTrial==='function'?resolveTrial(time ?? at):resolveTrial;
+    const nonPrimary=ev.type==='pointerdown' && (ev.isPrimary===false || (finite(ev.button) && ev.button!==0));
+    const label=time===null?'invalid_timestamp':nonPrimary?'ignored_pointer':ev.repeat?'key_repeat':handler(time);
     session.inputs.push({
-      trial_id: trial?.id, phase: trial?.phase, block: trial?.block, event_time_perf_ms: ts,
-      event_rt_raw_ms: finite(trial?.onset ?? trial?.t0) ? ts-(trial.onset ?? trial.t0) : null,
-      event_handled_perf_ms: at, event_type: ev.type, event_key: ev.code || ev.key,
-      pointer_type: ev.pointerType || (ev.type === 'keydown' ? 'keyboard' : 'unknown'),
-      key_repeat: !!ev.repeat, event_class: label, event_reason: ts === at ? 'handler_time_fallback' : null
+      trial_id:trial?.id, phase:trial?.phase, block:trial?.block, event_time_perf_ms:time,
+      metadata_key:'raw_input_timestamp_ms', metadata_value:raw,
+      event_rt_raw_ms: time!==null&&finite(trial?.onset ?? trial?.t0) ? time-(trial.onset ?? trial.t0) : null,
+      event_handled_perf_ms:at, event_type:ev.type, event_key:ev.code || ev.key,
+      pointer_type:ev.pointerType || (ev.type==='keydown'?'keyboard':'unknown'),
+      key_repeat:!!ev.repeat, event_class:label, event_reason:reason || (nonPrimary?'non_primary_pointer':null)
     });
     return label;
   }
@@ -1417,7 +1515,7 @@ const Data = (() => {
       }
     };
   }
-  return { cadence, schema, finite, trialFields, rng, session, input, event, startActive, stopActive, activeTime, state, eligible, escCSV, csv };
+  return { cadence, schema, finite, trialFields, rng, session, input, inputTime, event, startActive, stopActive, activeTime, state, eligible, escCSV, csv };
 })();
 
 /* =====================================================================
@@ -1730,7 +1828,7 @@ function cptMetrics(probes, deep=false) {
     ...[['d_prime',m.dPrime],['criterion_c',m.c],['beta',m.beta]].map(([id,estimate])=>
       Stats.metric(id,estimate,'ratio',m.n,{set:'target_and_nontarget',denominator:m.n,
         status:m.constantResponse?'invalid':undefined,reason:m.constantResponse?'constant_response_pattern':undefined})),
-    ...Stats.distributions(m.rtArr,'correct_probe_rt').filter(x=>deep||['rt_mean','rt_median','rt_sd','rt_cv'].includes(x.metric_id))
+    ...Stats.distributions(m.rtArr,'correct_probe_rt').filter(x=>deep||['rt_mean','rt_median','rt_sd','rt_cv','rt_mad','rt_p10','rt_p90'].includes(x.metric_id))
   ];
   return r;
 }
@@ -1776,10 +1874,14 @@ function computeMetrics(cfg, events, aborted, basic=false, inputs=[]) {
       for (const [k,xs] of Stats.groups(rows,key)) cptMetrics(xs).forEach(r=>add(type,k,r));
     };
     const adjacentProbes=cfg.paradigm==='cpt-ax'?probes.map(e=>({...e,ordinal:Math.floor(e.ordinal/2)})):probes;
+    const comparable=(a,b)=>cfg.paradigm!=='iva-av'||(a.modality===b.modality && a.demand===b.demand);
     metrics.push(...Stats.temporal(adjacentProbes,cptRt,xs=>cptMetrics(xs),{
-      position:e=>e.ordinal,plannedCount:formal?cfg.trials:cfg.practiceTrials,
-      comparable:(a,b)=>cfg.paradigm!=='iva-av'||(a.modality===b.modality && a.demand===b.demand)
+      position:e=>e.ordinal,plannedCount:formal?cfg.trials:cfg.practiceTrials,comparable
     }));
+    metrics.push(...Stats.dynamics(adjacentProbes,cptRt,[
+      {key:'target_omission',opportunity:e=>e.isGo,error:e=>e.outcome==='miss'},
+      {key:'all_probe_errors',opportunity:()=>true,error:e=>e.outcome==='miss'||e.outcome==='fa'}
+    ],comparable));
     for (const r of earlyResponseSensitivity(probes,inputs)) add('early_response_sensitivity','at_least_100_ms',r);
     if (cfg.paradigm==='cpt-x') {
       const withIsi=probes.filter(e=>Number.isFinite(e.precedingIsi) &&
@@ -1815,6 +1917,8 @@ function computeMetrics(cfg, events, aborted, basic=false, inputs=[]) {
       }
       const planned=rows.filter(e=>e.kind==='probe');
       const auditedCounts=(type,key,all,eligible)=>{
+        add(type,key,Stats.proportion('eligible_target_base_rate',eligible.filter(e=>e.isGo).length,eligible.length,{set:'probe',ci:false}));
+        add(type,key,Stats.proportion('planned_probe_exclusion_rate',all.length-eligible.length,all.length,{set:'planned_probe',ci:false}));
         for (const [id,cls] of [['target_n',true],['nontarget_n',false]]) {
           add(type,key,Stats.metric('planned_'+id,all.filter(e=>e.isGo===cls).length,'count',all.length,{set:'planned_probe'}));
           if (type==='modality_by_demand_block')
@@ -1856,9 +1960,15 @@ function computeMetrics(cfg, events, aborted, basic=false, inputs=[]) {
       }
       const {AX,AY,BX}=pairs;
       const context=AX.n&&BX.n?zInv((AX.n-AX.errors+.5)/(AX.n+1))-zInv((BX.errors+.5)/(BX.n+1)):null;
+      const contextN=AX.n+BX.n, responses=AX.n-AX.errors+BX.errors;
+      const constantContext=context!==null && (responses===0 || responses===contextN);
       const pbi=AY.rate!==null&&BX.rate!==null&&AY.rate+BX.rate>0?(AY.rate-BX.rate)/(AY.rate+BX.rate):null;
       for (const [id,v,n] of [['ax_d_prime_context',context,AX.n+BX.n],['ax_pbi_error',pbi,AY.n+BX.n]]) metrics.push(
-        Stats.metric(id,v,'ratio',n,{set:'ax_pair_probe',status:v===null?'not_applicable':'caution',reason:v===null?'missing_class_or_zero_error_sum':'local_go_nogo_exploratory'}));
+        Stats.metric(id,v,'ratio',n,{set:'ax_pair_probe',
+          status:v===null?'not_applicable':id==='ax_d_prime_context'&&constantContext?'invalid':'caution',
+          reason:v===null?'missing_class_or_zero_error_sum':id==='ax_d_prime_context'&&constantContext?'constant_response_pattern':
+            Math.min(n-(id==='ax_d_prime_context'?AX.n:AY.n),id==='ax_d_prime_context'?AX.n:AY.n)<10
+              ?'ax_small_condition_counts':'local_go_nogo_exploratory'}));
     }
     if (cfg.paradigm==='cpt-ip') {
       split('ip_match',e=>e.isGo?'match':e.ordinal===0?'sequence_start':'nonmatch');
@@ -1935,7 +2045,7 @@ function buildCSV(cfg, meta, events, session=null, report=null) {
   const parameter=(type,key,value)=> type==='config'
     ?{record_type:type,config_key:key,config_value:value}
     :{record_type:type,metadata_key:key,metadata_value:value};
-  const metadata={software:'Open CPT',version:'2.6.11-data',subject:meta.subject,sessionDate:meta.date,projectDOI:'https://doi.org/10.5281/zenodo.23092731',
+  const metadata={software:'Open CPT',version:'2.6.12-data',subject:meta.subject,sessionDate:meta.date,projectDOI:'https://doi.org/10.5281/zenodo.23092731',
     license:'CC BY 4.0',openSourceReport:'Attribution required; indicate modifications.',
     citation:'Jiang, X. (2026). Open CPT. Zenodo. https://doi.org/10.5281/zenodo.23092731',
     licenseURL:'https://creativecommons.org/licenses/by/4.0/',repositoryURL:'unknown',
@@ -2315,7 +2425,8 @@ class Runner {
       { cont: t('continue_block'), restart: false, abort: true }, stats);
   }
   finish(aborted) {
-    if (this.finished && !aborted) return;
+    if (this.finished && !(aborted && this.phase==='practice' && this.overlayKind==='startTest')) return;
+    this.overlayKind=null;
     this.finished = true; this.aborted = aborted || this.aborted;
     Data.stopActive(this.acquisition);
     cancelAnimationFrame(this.rafId);
@@ -2816,8 +2927,10 @@ function renderReport(cfg, meta, m, evs) {
     metrics:m.metrics,core,quality,partial:m.aborted,
     statusReason:[m.aborted?'partial_session':null,
       quality.records.technical_invalid||quality.records.interrupted?'excluded_technical_trials':null].filter(Boolean).join('|')||null,
-    metadata:(meta.subject||'P01')+' · '+cfg.paradigm+' · CPT v2.6.11-data · '+runner.acquisition.started+' · '+runner.acquisition.fingerprint+' · '+runner.acquisition.id,
-    plot:{zh:'命中反应时与滚动中位数（30 秒）',en:'Hit RT and 30 s rolling median',xUnit:'active s',yUnit:'ms',n:points.length,points,line}
+    metadata:(meta.subject||'P01')+' · '+cfg.paradigm+' · CPT v2.6.12-data · '+runner.acquisition.started+' · '+runner.acquisition.fingerprint+' · '+runner.acquisition.id,
+    plot:{zh:'命中反应时与滚动中位数（30 秒）',en:'Hit RT and 30 s rolling median',xUnit:'active s',yUnit:'ms',n:points.length,points,line},
+    secondaryPlots:[{zh:'命中反应时经验累积分布',en:'Hit RT empirical distribution',xUnit:'ms',yUnit:'%',yMax:100,
+      n:m.rtArr.length,points:[...m.rtArr].sort((a,b)=>a-b).map((v,i)=>[v,100*(i+1)/m.rtArr.length])}]
   });
   const redraw=()=>{
     if (!$('#view-report').classList.contains('active')) return;
@@ -3041,17 +3154,36 @@ function init() {
     showView('instruct');
   });
   /* 指导语页 */
-  $('#btnBackSetup').addEventListener('click', () => showView('setup'));
+  let previewGeneration=0;
+  const previewTimers=[], previewVoices=[];
+  function cancelPreview() {
+    previewGeneration++;
+    for (const timer of previewTimers.splice(0)) clearTimeout(timer);
+    for (const voice of previewVoices.splice(0)) voice.cancel?.();
+  }
+  $('#btnBackSetup').addEventListener('click', () => { cancelPreview(); showView('setup'); });
   $('#btnIvaAudioTest').addEventListener('click', async () => {
-    const status=$('#ivaAudioStatus');
-    try { await decodeIvaAudio(); status.textContent='正在播放 / Playing'; playIvaAudio('1'); setTimeout(()=>playIvaAudio('2'),750); setTimeout(()=>{status.textContent='试听完成 / Test complete';},1500); }
-    catch(e) { status.textContent='音频不可用 / Audio unavailable'; toast('无法初始化音频，请检查浏览器权限 / Could not initialize audio',true); }
+    cancelPreview();
+    const generation=previewGeneration, status=$('#ivaAudioStatus');
+    try {
+      await decodeIvaAudio();
+      if (generation!==previewGeneration) return;
+      status.textContent='正在播放 / Playing';
+      previewVoices.push(playIvaAudio('1'));
+      previewTimers.push(setTimeout(()=>previewVoices.push(playIvaAudio('2')),750));
+      previewTimers.push(setTimeout(()=>{status.textContent='试听完成 / Test complete';},1500));
+    } catch {
+      if (generation!==previewGeneration) return;
+      status.textContent='音频不可用 / Audio unavailable';
+      toast('无法初始化音频，请检查浏览器权限 / Could not initialize audio',true);
+    }
   });
   let startingRun=false;
   async function startRun(phase) {
     if (startingRun || !$('#view-instruct').classList.contains('active')) return;
     startingRun=true;
-    const controls=['#btnStartPractice','#btnSkipPractice','#btnBackSetup'].map(id=>$(id));
+    cancelPreview();
+    const controls=['#btnStartPractice','#btnSkipPractice','#btnBackSetup','#btnIvaAudioTest'].map(id=>$(id));
     controls.forEach(el=>{el.disabled=true;});
     try {
       const cfg=readCfg();
