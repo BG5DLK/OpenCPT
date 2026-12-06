@@ -1,0 +1,62 @@
+Open CPT independent migration regression | 2026-12-06 (Asia/Shanghai)
+Node v24.22.3 | Python 3.12.14 | Chromium 156.0.8078.79 | Firefox 144.0.2
+
+[html]
+e28489f7a776c7ef09c93c45743ea19ef06cbd42ac98b8f4b41ee9003198a0ba  CPT_revised.html
+
+[unit]
+PASS CPT completion and class conservation, repeat rows excluded, early accuracy retained
+PASS CPT log-linear extreme values, asymmetric β and null empty class
+PASS Type 7, sample SD, MAD, Wilson and finite missing moments
+PASS Time windows, preceding ISI and RMSSD preserve block and ordinal gaps
+PASS CPT ISI re-scores only conditional metrics using the shared half-open response window
+PASS CPT AX PBI zero denominator, d′context, and four AV cells
+PASS CPT seeded designs
+PASS Active time segments exclude breaks; planned halves kept after exclusion; windows are half open
+PASS CPT early sensitivity ignores repeats and exclusive deadline, and allows a later eligible input
+PASS CPT AV per-cell planned and eligible denominators and same-condition RMSSD
+PASS CSV escapes formula prefixes and preserves numbers and CRLF
+PASS Frozen HTML: CSV header and protocol behavior match supplied baseline
+12 assertion groups passed
+
+[chromium]
+PASS Chromium default settings CPT_revised.html
+PASS Chromium CPT practice → blocks → report → CSV → print → restart 1200px
+PASS Chromium CPT timestamp-based response ownership, IP exclusions and single-run startup
+PASS Chromium CPT mapped overlap, exact touching, invalidated completed records and unmapped audio
+PASS Chromium CPT full default: 10 practice, 360 formal, 6 blocks, 180 s break
+PASS Chromium AV full default: 32 practice, 500 formal, 5 blocks, 180 s break
+PASS Chromium CPT practice → blocks → report → CSV → print → restart 360px
+PASS Chromium CPT negative/early/repeated input, blur, pause and early termination
+PASS Chromium CPT injected visibility, recovery and fullscreen exit events
+9 browser checks passed
+
+[firefox]
+PASS Firefox default settings CPT_revised.html
+PASS Firefox CPT practice → blocks → report → CSV → print → restart 360px
+PASS Firefox CPT timestamp-based response ownership, IP exclusions and single-run startup
+PASS Firefox CPT mapped overlap, exact touching, invalidated completed records and unmapped audio
+PASS Firefox CPT full default: 10 practice, 360 formal, 6 blocks, 180 s break
+PASS Firefox AV full default: 32 practice, 500 formal, 5 blocks, 180 s break
+6 browser checks passed
+
+[reference]
+PASS CPT_Chromium.csv: formal usable=20, raw trials=24, metrics=189, input events=30
+PASS CPT_Chromium_mobile.csv: formal usable=20, raw trials=24, metrics=189, input events=30
+PASS CPT_Firefox_mobile.csv: formal usable=20, raw trials=24, metrics=189, input events=30
+PASS AV_default_Chromium.csv: formal usable=500, raw trials=532, metrics=1194, input events=326
+PASS AV_default_Firefox.csv: formal usable=500, raw trials=532, metrics=1194, input events=326
+PASS CPT_Chromium.csv: formal usable=20, raw trials=24, metrics=206, input events=30
+PASS CPT_Chromium_mobile.csv: formal usable=20, raw trials=24, metrics=206, input events=30
+PASS CPT_Firefox_mobile.csv: formal usable=20, raw trials=24, metrics=206, input events=30
+PASS CPT_default_Chromium.csv: formal usable=360, raw trials=370, metrics=1246, input events=370
+PASS CPT_default_Firefox.csv: formal usable=360, raw trials=370, metrics=1246, input events=370
+2756 independent numeric comparisons passed (abs/rel 1e-07)
+
+[print]
+Pages:           2
+Page size:       594.96 x 841.92 pts (A4)
+
+[audio]
+one: 22050 Hz, 20823 samples, 944.354 ms, first 10 ms window with RMS >= -40 dBFS at 0.000 ms, peak -3.425 dBFS, RMS -22.434 dBFS
+two: 22050 Hz, 19337 samples, 876.961 ms, first 10 ms window with RMS >= -40 dBFS at 59.864 ms, peak -6.877 dBFS, RMS -23.657 dBFS
