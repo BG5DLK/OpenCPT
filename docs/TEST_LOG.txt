@@ -126,7 +126,7 @@ PASS CPT_default_Chromium.csv: formal usable=360, raw trials=370, metrics=1530, 
 PASS CPT_default_Firefox.csv: formal usable=360, raw trials=370, metrics=1530, input events=370
 PASS IP_default_Chromium.csv: formal usable=360, raw trials=370, metrics=1626, input events=100
 PASS IP_default_Firefox.csv: formal usable=360, raw trials=370, metrics=1626, input events=100
-5298 independent numeric comparisons passed (abs/rel 1e-07)
+8466 independent numeric comparisons passed (abs/rel 1e-07)
 
 [Candidate fault]
 PASS injected frame 16 ms {"state":"presented","paused":false,"reason":null,"completed":0,"interrupted":0}
